@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administración · La Mise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body class="admin">
+  <header class="top"><div class="wrap top-inner">
+    <a class="wordmark" href="./">La Mise<i>.</i></a>
+    <nav aria-label="Administración"><a href="./">Ver recetario ↗</a><button type="button" class="btn btn-line" id="desconectar" hidden>Desconectar</button></nav>
+  </div></header>
+  <main class="wrap page">
+    <h1>Administrar recetas</h1>
+    <p id="aviso" role="status" aria-live="polite"></p>
+    <section class="admin-panel" id="acceso">
+      <h2>Conectar con GitHub</h2>
+      <p>Los cambios se guardan en <a href="https://github.com/Bell0TP/la-mise">Bell0TP/la-mise</a> y se publican en GitHub Pages.</p>
+      <form id="conectar">
+        <label>Token de acceso de GitHub
+          <input type="password" id="token" autocomplete="off" spellcheck="false" required>
+        </label>
+        <button type="submit" class="btn">Conectar</button>
+      </form>
+      <details>
+        <summary>Cómo obtener un token</summary>
+        <ol>
+          <li>Abre <a href="https://github.com/settings/personal-access-tokens/new?name=La%20Mise&amp;contents=write" target="_blank" rel="noopener noreferrer">Nuevo token de acceso específico ↗</a> en tu cuenta GitHub.</li>
+          <li>En <b>Repository access</b>, elige <b>Only select repositories</b> y selecciona <b>la-mise</b>.</li>
+          <li>En permisos del repositorio, comprueba <b>Contents → Read and write</b>. Genera el token y pégalo aquí.</li>
+        </ol>
+        <p>El token dura en esta pestaña hasta que desconectes o cierres la página.</p>
+      </details>
+    </section>
+    <section id="catalogo" hidden aria-labelledby="gestion-titulo">
+      <div class="admin-heading">
+        <div><h2 id="gestion-titulo">Catálogo</h2><p class="note">Ocultar y enviar a la papelera retiran la receta de la web. El repositorio y su historial son públicos.</p></div>
+        <button class="btn" type="button" id="nueva">+ Nueva receta</button>
+      </div>
+      <div class="fields">
+        <label>Buscar receta<input id="filtro" type="search" placeholder="Nombre de la receta"></label>
+        <label>Categoría<select id="categoria"><option value="">Todas</option></select></label>
+        <label>Estado<select id="estado"><option value="">Visibles y ocultas</option><option value="visible">Visibles</option><option value="hidden">Ocultas</option><option value="deleted">Papelera</option></select></label>
+      </div>
+      <p id="total" class="note"></p>
+      <ul class="admin-list" id="filas" aria-label="Recetas"></ul>
+      <div class="pager"><button class="btn btn-line" id="anterior" type="button">← Anterior</button><span id="pagina"></span><button class="btn btn-line" id="siguiente" type="button">Siguiente →</button></div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-titulo">
+    <form id="receta-form">
+      <div class="admin-heading"><h2 id="editor-titulo">Editar receta</h2><button class="btn btn-line" id="cerrar" type="button" aria-label="Cerrar editor">Cerrar ×</button></div>
+      <label>Nombre<input name="title" required maxlength="160"></label>
+      <div class="fields">
+        <label>Categoría<select name="category" required></select></label>
+        <label>Tiempo (min)<input type="number" name="minutes" min="1" max="10080" required></label>
+        <label>Raciones<input type="number" name="servings" min="1" max="1000" required></label>
+      </div>
+      <label>Descripción<textarea name="description" rows="2" maxlength="800" required></textarea></label>
+      <label>Ingredientes <small>Uno por línea, con el formato «Ingrediente | cantidad».</small>
+        <textarea name="ingredients" rows="6" placeholder="Aceite de oliva | 30 ml" required maxlength="5000"></textarea>
+      </label>
+      <label>Elaboración <small>Un paso por línea.</small><textarea name="steps" rows="6" required maxlength="7000"></textarea></label>
+      <label>Emplatado<textarea name="plating" rows="2" maxlength="800"></textarea></label>
+      <div class="fields">
+        <label>Imagen de la colección<select name="image"><option value="">Sin imagen</option><option value="vieiras">Vieiras</option><option value="magret">Magret</option><option value="chocolate">Chocolate</option></select></label>
+        <label class="check"><input type="checkbox" name="hidden"> Guardar oculta</label>
+      </div>
+      <p id="editor-aviso" role="status"></p>
+      <div class="fields"><button type="submit" class="btn">Guardar en GitHub</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
+

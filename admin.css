@@ -1,0 +1,35 @@
+.admin .wrap { max-width: 1150px; }
+.admin .page { padding-top: 2rem; }
+.admin h1 { font: 650 clamp(1.7rem, 3.2vw, 2.45rem)/1.07 var(--sans); letter-spacing: -.025em; }
+.admin h2 { font: 650 1.35rem/1.16 var(--sans); }
+.admin-panel { max-width: 610px; margin-top: 1.25rem; padding: 1.3rem; background: var(--surface); border: 1px solid #6b3b48; }
+.admin-panel > p { margin: .6rem 0 1rem; }
+#conectar { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+#conectar label { flex: 1 1 220px; }
+details { margin-top: 1rem; }
+summary { cursor: pointer; }
+details li { margin-bottom: .42rem; }
+.admin-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
+.admin-heading .note { margin-top: .2rem; }
+.admin-list { margin: .55rem 0; padding: 0; list-style: none; }
+.admin-row { padding: .6rem .25rem; border-bottom: 1px solid #80545e; display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
+.admin-row:first-child { border-top: 1px solid #80545e; }
+.admin-row p { font-weight: 650; }
+.admin-row .subline { color: var(--paper); }
+.row-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.row-actions .btn { font-size: .88rem; padding: .35rem .65rem; min-height: 36px; }
+.admin :is(#aviso,#editor-aviso):empty { display: none; }
+#aviso, #editor-aviso { color: var(--paper); padding-block: .45rem; }
+.admin dialog { width: min(94%, 690px); max-height: 93dvh; max-height: 93vh; border: 1px solid var(--rule); background: var(--surface); color: var(--cream); padding: 1.2rem; }
+.admin dialog::backdrop { background: rgb(17 4 9 / 74%); }
+#receta-form { display: grid; gap: .8rem; }
+#receta-form .admin-heading { margin: 0; }
+#receta-form small { color: var(--muted); }
+#receta-form .fields label { flex-basis: 110px; }
+#receta-form .check { display: flex; align-items: center; min-height: 43px; }
+.admin textarea { resize: vertical; }
+@media (max-width: 650px) {
+  .admin-row { align-items: start; flex-direction: column; gap: .45rem; }
+  .admin-heading .btn { font-size: .9rem; }
+}
+
