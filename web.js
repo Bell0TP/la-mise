@@ -537,7 +537,7 @@ try {
   bindTimerBanner();
   addEventListener("hashchange", () => { route(); main.focus({ preventScroll: true }); });
 } catch {
-  main.innerHTML = '<div class="wrap status"><p>El recetario no se ha podido cargar.</p><button id="reintentar" class="btn">Reintentar</button></div>';
+  main.innerHTML = '<div class="wrap status"><p>El recetario no se ha podido cargar.</p><div class="recipe-actions"><button id="reintentar" class="btn">Reintentar</button><a class="btn btn-line" href="./recetas/">Abrir fichas en HTML</a></div></div>';
   document.querySelector("#reintentar").onclick = () => location.reload();
 }
 

@@ -10,12 +10,12 @@ const mainTag = /<main\b[^>]*>[\s\S]*?<\/main>/;
 const jsonScript = value => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 function pageShell(template, { title, description, canonical, base, content, script = "", og = "" }) {
-  return template
+  return template.replaceAll("\r\n", "\n")
     .replace(titleTag, () => "<title>" + esc(title) + " · La Mise</title>")
     .replace(/<meta name="description"[^>]*>/, () => '<meta name="description" content="' + esc(description) + '">')
-    .replace(/<base\b[^>]*>|<link rel="canonical"[^>]*>|<meta property="og:[^"]*"[^>]*>/g, "")
+    .replace(/^[\t ]*(?:<base\b[^>]*>|<link rel="canonical"[^>]*>|<meta property="og:[^"]*"[^>]*>)[\t ]*\n/gm, "")
     .replace("<head>", '<head>\n  <base href="' + base + '">')
-    .replace("</head>", () => '  <link rel="canonical" href="' + esc(canonical) + '">\n' + og + "\n</head>")
+    .replace("</head>", () => '  <link rel="canonical" href="' + esc(canonical) + '">\n' + (og ? og + "\n" : "") + "</head>")
     .replace(/<script src="\.\/web\.js[^"]*" type="module"><\/script>/, () => script)
     .replace(mainTag, () => '<main id="contenido" tabindex="-1">' + content + "</main>")
     .replace('href="#contenido"', () => 'href="./' + esc(canonical.slice(origin.length)) + '#contenido"');
@@ -40,12 +40,14 @@ export function renderPublicRecipe(template, recipe) {
     recipeIngredient: recipe.ingredients.map(({ amount, name }) => amount + " de " + name),
     recipeInstructions: recipe.steps.map(text => ({ "@type": "HowToStep", text })),
   } : null;
-  const og = `  <meta property="og:type" content="article">
-  <meta property="og:title" content="${esc(recipe.title)}">
-  <meta property="og:description" content="${esc(recipe.description)}">
-  <meta property="og:url" content="${esc(canonical)}">
-  ${image ? `<meta property="og:image" content="${esc(image)}">` : ""}
-  ${schema ? '<script type="application/ld+json">' + jsonScript(schema) + "</script>" : ""}`;
+  const og = [
+    '  <meta property="og:type" content="article">',
+    `  <meta property="og:title" content="${esc(recipe.title)}">`,
+    `  <meta property="og:description" content="${esc(recipe.description)}">`,
+    `  <meta property="og:url" content="${esc(canonical)}">`,
+    image && `  <meta property="og:image" content="${esc(image)}">`,
+    schema && '  <script type="application/ld+json">' + jsonScript(schema) + "</script>",
+  ].filter(Boolean).join("\n");
   return pageShell(template, {
     title: recipe.title, description: recipe.description, canonical, base: "../../", og,
     script: '<script type="module" src="./ficha-publica.js?v=10"></script>',
