@@ -13,7 +13,7 @@ El panel envía el token por HTTPS a la API de GitHub y lo conserva en memoria d
 
 ## Catálogo
 
-El catálogo contiene 1.098 fichas. La selección de portada incluye tres platos desarrollados individualmente con imágenes generadas para ilustrarlos. El resto combina preparaciones base, ingredientes principales y guarniciones o salsas con fórmulas separadas. Las propuestas son de inspiración gastronómica y están pendientes de pruebas en cocina. Las estrellas Michelin se conceden a restaurantes.
+El catálogo contiene 2.130 fichas, incluidas 1.032 de cocina diaria. La colección de diario incorpora 24 clásicos con elaboración propia y 1.008 variaciones de platos sencillos con distintas bases y acompañamientos. El panel permite activar o quitar la etiqueta de diario en cada ficha. Las recetas están pendientes de pruebas en cocina.
 
 Para regenerar las recetas iniciales, edita los archivos de catalogo y ejecuta:
 

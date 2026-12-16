@@ -146,6 +146,7 @@ function openEditor(recipe = null) {
   fields.plating.value = recipe?.plating || "";
   fields.image.value = recipe?.image || "";
   fields.hidden.checked = recipe?.hidden || false;
+  fields.daily.checked = recipe?.daily || false;
   message("", true);
   editor.showModal();
 }
@@ -212,7 +213,7 @@ form.onsubmit = event => {
   const recipe = {
     id, title: value("title"), category: value("category"), minutes: Number(value("minutes")),
     servings: Number(value("servings")), description: value("description"), ingredients,
-    steps, plating: value("plating"), image: value("image"),
+    steps, plating: value("plating"), image: value("image"), daily: fields.daily.checked,
   };
   save(id, { recipe, hidden: fields.hidden.checked }, editing ? "Editar receta" : "Añadir receta");
 };

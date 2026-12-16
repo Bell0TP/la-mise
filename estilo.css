@@ -99,6 +99,12 @@ label { display: grid; gap: .35rem; }
 input:not([type=checkbox]), select, textarea { width: 100%; min-width: 0; background: var(--wine-deep); color: var(--cream); border: 1px solid var(--rule); padding: .56rem .75rem; border-radius: 0; min-height: 43px; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .filters { margin: 1rem 0; }
+.daily-block { padding-bottom: 0; }
+.index-options, .daily-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.index-options { margin-top: 1rem; gap: .75rem 1.3rem; }
+.index-options label { display: flex; align-items: center; gap: .45rem; }
+.daily-links a { display: inline-flex; align-items: center; min-height: 36px; border: 1px solid var(--rule); padding: .3rem .7rem; text-decoration: none; }
+.daily-links a:hover { background: var(--paper); color: var(--ink); }
 .filters button, .pills button { padding: .35rem .7rem; min-height: 38px; min-width: 38px; color: inherit; background: transparent; border: 1px solid var(--rule); }
 .filters button[aria-pressed=true], .filters button:hover:not(:disabled), .pills button:hover { color: var(--ink); background: var(--paper); }
 .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .8rem; padding: .7rem .8rem; background: var(--surface); text-decoration: none; }
