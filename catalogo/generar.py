@@ -27,7 +27,10 @@ def steps(raw, main=""):
 def with_finish(before, after, main, finish, method):
     accompaniment = steps(method)
     accompaniment[0] = f"Prepara el acabado de {finish}. {accompaniment[0]}"
-    return steps(before, main) + accompaniment + steps(after, main)
+    prep = steps(before, main) + accompaniment[:1]
+    if finish in ("parmesano al momento", "chocolate fundido y avellanas"):
+        return prep + steps(after, main) + accompaniment[1:]
+    return prep + accompaniment[1:] + steps(after, main)
 
 def slug(title):
     plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
