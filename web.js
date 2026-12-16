@@ -61,7 +61,7 @@ function detail(recipe) {
         `<li><label><input type="checkbox"><span><strong>${esc(amount)}</strong> · ${esc(name)}</span></label></li>`).join("")}</ul></section>
       <section><h2>Elaboración</h2><ol class="steps">${recipe.steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>
       ${recipe.plating ? `<div class="recipe-finish"><h3>Emplatado</h3><p>${esc(recipe.plating)}</p></div>` : ""}
-      <p class="note"><a href="https://espanol.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures" target="_blank" rel="noopener noreferrer">Tabla de temperaturas de cocción ↗</a></p></section>
+      <p class="note"><a href="./temperaturas.html">Tabla de temperaturas de cocción</a></p></section>
     </div>
   </article>`;
 }
