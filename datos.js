@@ -29,6 +29,16 @@ export function photoUrl(input) {
 export const alphabetical = (a, b) => collator.compare(a.title, b.title);
 export const byName = (a, b) => collator.compare(a, b);
 
+export function ingredientSections(ingredients) {
+  const sections = [];
+  for (const ingredient of ingredients) {
+    const name = ingredient.section || "";
+    if (sections.at(-1)?.name !== name) sections.push({ name, items: [] });
+    sections.at(-1).items.push(ingredient);
+  }
+  return sections;
+}
+
 const searchAliases = new Map([
   ["macarones", "macarrones"], ["macaron", "macarron"], ["spaghetti", "espaguetis"],
   ["espagueti", "espaguetis"], ["espageti", "espaguetis"], ["espagetis", "espaguetis"],

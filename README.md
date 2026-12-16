@@ -19,6 +19,8 @@ El menú semanal guarda comidas y cenas con sus raciones en el navegador. Al pas
 
 El catálogo contiene 2.130 fichas, incluidas 1.032 de cocina diaria. La colección de diario incorpora 24 clásicos con elaboración propia y 1.008 variaciones de platos sencillos con distintas bases y acompañamientos. El panel permite activar o quitar la etiqueta de diario en cada ficha. Las recetas están pendientes de pruebas en cocina.
 
+Las elaboraciones de las variantes combinan los pasos de la preparación principal con los del acompañamiento en el orden de cocinado. Los ingredientes aparecen separados por preparación. En el panel puedes crear un grupo poniendo su nombre entre corchetes en una línea anterior a sus ingredientes.
+
 Para regenerar las recetas iniciales, edita los archivos de catalogo y ejecuta:
 
 ```sh

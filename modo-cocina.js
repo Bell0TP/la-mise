@@ -1,4 +1,4 @@
-import { esc, recipeLink } from "./datos.js?v=10";
+import { esc, ingredientSections, recipeLink } from "./datos.js?v=12";
 import { scaleAmount, scaleStep } from "./raciones.js?v=10";
 
 const sessionKey = "la-mise.temporizadores.v1";
@@ -97,8 +97,10 @@ export function renderCooking(main, recipe, servings) {
     <h1>${esc(recipe.title)}</h1>
     <details class="cooking-ingredients">
       <summary>Ver ingredientes</summary>
-      <ul>${recipe.ingredients.map(({ name, amount }) =>
-        `<li><label><input type="checkbox"> <span>${esc(scaleAmount(amount, recipe.servings, servings))} · ${esc(name)}</span></label></li>`).join("")}</ul>
+      ${ingredientSections(recipe.ingredients).map(({ name, items }) => `
+        ${name ? `<h3 class="ingredient-heading">${esc(name)}</h3>` : ""}
+        <ul>${items.map(({ name, amount }) =>
+          `<li><label><input type="checkbox"> <span>${esc(scaleAmount(amount, recipe.servings, servings))} · ${esc(name)}</span></label></li>`).join("")}</ul>`).join("")}
     </details>
     <div class="cook-grid">
       <section class="cook-step" aria-labelledby="paso-titulo">

@@ -154,6 +154,7 @@ a.row:hover, a.row:focus-visible { color: var(--ink); background: var(--paper); 
 .recipe-body h2 { font-size: clamp(2.2rem, 4.3vw, 3.6rem); margin-bottom: 1rem; }
 .ingredients { background: var(--paper); color: var(--ink); padding: 1.3rem; }
 .ingredients ul { margin: 0; padding: 0; list-style: none; }
+.ingredient-heading { font: 650 1rem/1.35 var(--sans); margin: .85rem 0 .25rem; }
 .ingredients label { display: flex; gap: .65rem; padding: .4rem 0; }
 .ingredients label:has(input:checked) span { text-decoration: line-through; }
 .ingredients input { color-scheme: light; accent-color: var(--wine); }

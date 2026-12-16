@@ -1,8 +1,8 @@
-import { difficultyFor, esc, images, photoUrl } from "./datos.js?v=10";
+import { difficultyFor, esc, images, ingredientSections, photoUrl } from "./datos.js?v=12";
 import { measureForShopping, scaleAmount, scaleStep } from "./raciones.js?v=10";
 import { classicInfo } from "./clasicos.js";
 import { mealPlanLink } from "./semana.js?v=10";
-import { cookingLink } from "./modo-cocina.js?v=10";
+import { cookingLink } from "./modo-cocina.js?v=12";
 import { notebook, reportStatus, updateNotebook } from "./cocina-local.js";
 
 export function recipePhoto(recipe) {
@@ -49,8 +49,10 @@ export function detail(recipe, previousSection = "#indice", stored = { favorites
         </div>
         <p id="raciones-impresas">${recipe.servings} ${recipe.servings === 1 ? "ración" : "raciones"}</p>
         <p id="ajuste-nota" class="adjustment-note" hidden></p>
-        <ul>${recipe.ingredients.map(({name, amount}) =>
-        `<li><label><input type="checkbox"><span><strong data-amount>${esc(amount)}</strong> · ${esc(name)}</span></label></li>`).join("")}</ul>
+        ${ingredientSections(recipe.ingredients).map(({ name, items }) => `
+          ${name ? `<h3 class="ingredient-heading">${esc(name)}</h3>` : ""}
+          <ul>${items.map(({ name, amount }) =>
+            `<li><label><input type="checkbox"><span><strong data-amount>${esc(amount)}</strong> · ${esc(name)}</span></label></li>`).join("")}</ul>`).join("")}
       </section>
       <section><h2>Elaboración</h2><ol class="steps">${recipe.steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>
       ${recipe.plating ? `<div class="recipe-finish"><h3>Emplatado</h3><p class="recipe-plating">${esc(recipe.plating)}</p></div>` : ""}

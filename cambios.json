@@ -30,7 +30,8 @@
         }
       ],
       "steps": [
-        "Tuesta las almendras y tritura con los piquillos escurridos, vinagre y ajo. Emulsiona incorporando el aceite poco a poco."
+        "Escurre los piquillos. Tuesta las almendras en una sartén seca a fuego medio, moviéndolas hasta que tomen un color dorado. Retira y deja templar.",
+        "Tritura almendras, piquillos, ajo y vinagre hasta obtener una pasta. Añade el aceite en hilo mientras bates. Prueba y añade un poco de agua si hace falta aligerar la textura."
       ],
       "plating": "Traza una línea de romesco y deja el elemento principal visible.",
       "image": ""
@@ -85,12 +86,19 @@
         {
           "name": "Cacao en polvo",
           "amount": "5 g"
+        },
+        {
+          "name": "Agua",
+          "amount": "15 ml"
         }
       ],
       "steps": [
-        "Calienta la nata con la leche. Bate las yemas con 20 g de azúcar y añade el líquido caliente en hilo. Devuelve al cazo y remueve a fuego suave hasta 82 °C. Cuela sobre el chocolate, emulsiona y enfría en la nevera al menos 4 horas.",
-        "Para el coulis, cocina las frambuesas con 18 g de azúcar y 5 ml de zumo de limón durante 4 minutos. Cuela y enfría.",
-        "Para la teja, mezcla harina, cacao, 12 g de azúcar, mantequilla derretida y 15 ml de agua. Extiende muy fino sobre papel de horno. Hornea a 170 °C unos 8 minutos y enfría."
+        "Trocea el chocolate y ponlo en un bol. Calienta la nata y la leche hasta que empiecen a verse burbujas pequeñas en el borde, sin que hiervan con fuerza.",
+        "Bate las yemas con 20 g de azúcar. Vierte parte del líquido caliente sobre ellas en hilo mientras remueves. Devuelve todo al cazo y cuece a fuego suave, moviendo la espátula por el fondo, hasta que la mezcla alcance 82 °C.",
+        "Cuela la crema sobre el chocolate. Mezcla desde el centro hasta que quede lisa y brillante. Pasa a un recipiente bajo, cubre a contacto y refrigera al menos 4 horas.",
+        "Para el coulis, cocina las frambuesas con 18 g de azúcar y 5 ml de zumo de limón durante 4 minutos. Cuela para retirar las semillas y refrigera.",
+        "Calienta el horno a 170 °C. Mezcla harina, cacao, 12 g de azúcar, mantequilla derretida y 15 ml de agua. Extiende la masa muy fina sobre papel de horno y hornea unos 8 minutos. Deja enfriar antes de partir las tejas.",
+        "Sirve el crémeux frío. Pasa una cuchara por agua caliente, sécala y deslízala por la crema para formar una quenelle. Pon el coulis alrededor y añade la teja al final."
       ],
       "plating": "Pasa una cuchara caliente por el crémeux para obtener una quenelle. Sírvela junto al coulis y añade la teja en el último instante.",
       "image": "chocolate",

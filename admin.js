@@ -1,5 +1,5 @@
-import { repo, categories, difficulties, esc, recipeSearch, photoUrl, mergeRecipes } from "./datos.js?v=10";
-import { publicRecipes, recipeFile, renderDirectory, renderPublicRecipe, sitemapXml } from "./publicar-recetas.js?v=11";
+import { repo, categories, difficulties, esc, ingredientSections, recipeSearch, photoUrl, mergeRecipes } from "./datos.js?v=12";
+import { publicRecipes, recipeFile, renderDirectory, renderPublicRecipe, sitemapXml } from "./publicar-recetas.js?v=12";
 
 const get = id => document.getElementById(id);
 const editor = get("editor");
@@ -158,7 +158,9 @@ function openEditor(recipe = null) {
   fields.minutes.value = recipe?.minutes || 30;
   fields.servings.value = recipe?.servings || 2;
   fields.description.value = recipe?.description || "";
-  fields.ingredients.value = recipe?.ingredients.map(item => item.name + " | " + item.amount).join("\n") || "";
+  fields.ingredients.value = recipe ? ingredientSections(recipe.ingredients).map(({ name, items }) =>
+    [...(name ? ["[" + name + "]"] : []), ...items.map(item => item.name + " | " + item.amount)].join("\n")
+  ).join("\n\n") : "";
   fields.steps.value = recipe?.steps.join("\n") || "";
   fields.plating.value = recipe?.plating || "";
   fields.tip.value = recipe?.tip || "";
@@ -238,9 +240,13 @@ form.onsubmit = event => {
   const lines = text => text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const data = new FormData(form);
   const value = name => data.get(name).trim();
-  const ingredients = lines(value("ingredients")).map(line => {
+  let section = "";
+  const ingredients = lines(value("ingredients")).flatMap(line => {
+    const heading = line.match(/^\[([^\[\]]+)\]$/);
+    if (heading) { section = heading[1].trim(); return []; }
     const separator = line.indexOf("|");
-    return separator > 0 ? { name: line.slice(0, separator).trim(), amount: line.slice(separator + 1).trim() } : {};
+    if (separator <= 0) return [{}];
+    return [{ name: line.slice(0, separator).trim(), amount: line.slice(separator + 1).trim(), ...(section ? { section } : {}) }];
   });
   const steps = lines(value("steps"));
   const photo = photoUrl(value("photo"));

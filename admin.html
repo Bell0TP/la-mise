@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./estilo.css">
   <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js?v=11"></script>
+  <script type="module" src="./admin.js?v=12"></script>
 </head>
 <body class="admin">
   <header class="top"><div class="wrap top-inner">
@@ -65,7 +65,7 @@
         <label>Dificultad<select name="difficulty"><option value="">Estimada</option></select></label>
       </div>
       <label>Descripción<textarea name="description" rows="2" maxlength="800" required></textarea></label>
-      <label>Ingredientes <small>Uno por línea, con el formato «Ingrediente | cantidad».</small>
+      <label>Ingredientes <small>Uno por línea con el formato «Ingrediente | cantidad». Para separarlos por partes, pon [Nombre del grupo] en una línea aparte.</small>
         <textarea name="ingredients" rows="6" placeholder="Aceite de oliva | 30 ml" required maxlength="5000"></textarea>
       </label>
       <label>Elaboración <small>Un paso por línea.</small><textarea name="steps" rows="6" required maxlength="7000"></textarea></label>
