@@ -1,1 +1,40 @@
-{}
+{
+  "romesco-de-piquillo": {
+    "recipe": {
+      "id": "romesco-de-piquillo",
+      "title": "Romesco de piquillo",
+      "category": "Salsas",
+      "minutes": 20,
+      "servings": 2,
+      "description": "Piquillos asados y almendra tostada ligados con aceite de oliva. El vinagre de Jerez aligera la salsa, ideal con verduras braseadas y marisco a la plancha.",
+      "ingredients": [
+        {
+          "name": "Pimientos del piquillo",
+          "amount": "100 g"
+        },
+        {
+          "name": "Almendras",
+          "amount": "25 g"
+        },
+        {
+          "name": "Vinagre de Jerez",
+          "amount": "10 ml"
+        },
+        {
+          "name": "Ajo",
+          "amount": "½ diente"
+        },
+        {
+          "name": "Aceite de oliva",
+          "amount": "25 ml"
+        }
+      ],
+      "steps": [
+        "Tuesta las almendras y tritura con los piquillos escurridos, vinagre y ajo. Emulsiona incorporando el aceite poco a poco."
+      ],
+      "plating": "Traza una línea de romesco y deja el elemento principal visible.",
+      "image": ""
+    },
+    "hidden": false
+  }
+}
