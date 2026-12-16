@@ -13,6 +13,8 @@ El panel envía el token por HTTPS a la API de GitHub y lo conserva en memoria d
 
 El panel permite corregir la dificultad estimada y marcar las fichas que se hayan probado en cocina. Las favoritas, las recetas cocinadas por cada visitante y la lista de la compra se guardan en su navegador. Cambiar las raciones ajusta la lista de ingredientes y la versión impresa de cada ficha.
 
+El menú semanal guarda comidas y cenas con sus raciones en el navegador. Al pasar una semana a la compra, la lista conserva los ingredientes añadidos manualmente y sustituye los de la semana anterior. Los clásicos incluyen guías de acabado, sustituciones económicas e imágenes ilustrativas. Desde el panel se pueden personalizar los consejos y enlazar fotos propias. El modo cocina muestra un paso a la vez y permite usar temporizadores mientras esa vista está abierta.
+
 ## Catálogo
 
 El catálogo contiene 2.130 fichas, incluidas 1.032 de cocina diaria. La colección de diario incorpora 24 clásicos con elaboración propia y 1.008 variaciones de platos sencillos con distintas bases y acompañamientos. El panel permite activar o quitar la etiqueta de diario en cada ficha. Las recetas están pendientes de pruebas en cocina.

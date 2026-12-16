@@ -55,3 +55,31 @@ export function scaleAmount(amount, baseline, servings) {
   });
   return formatNumber(first, count) + (max ? "–" + formatNumber(last, count) : "") + suffix;
 }
+
+const metricUnits = new Map([
+  ["mg", ["g", 0.001]], ["g", ["g", 1]], ["kg", ["g", 1000]],
+  ["ml", ["ml", 1]], ["cl", ["ml", 10]], ["dl", ["ml", 100]], ["l", ["ml", 1000]],
+]);
+
+export function measureForShopping(amount, baseline, servings) {
+  const match = amount.match(amountPattern);
+  if (!match) return { text: amount };
+  const [whole, first, , last = first] = match;
+  const [unit, ...extra] = amount.slice(whole.length).trim().split(/\s+/);
+  const count = countByUnit.get(unit.toLowerCase());
+  const metric = metricUnits.get(unit.toLowerCase());
+  if ((!count && !metric) || /[+–—]/.test(extra.join(" "))) return { text: scaleAmount(amount, baseline, servings) };
+  const multiplier = (metric?.[1] || 1) * servings / baseline;
+  const qualifier = count && extra.length ? " " + extra.join(" ") : "";
+  const singular = count?.[0] || metric[0];
+  return {
+    key: singular + qualifier,
+    min: readNumber(first) * multiplier, max: readNumber(last) * multiplier,
+    singular, plural: count?.[1] || singular, qualifier, count: Boolean(count),
+  };
+}
+
+export function formatShoppingMeasure({ min, max, singular, plural, qualifier, count }) {
+  return formatNumber(min, count) + (max !== min ? "–" + formatNumber(max, count) : "") +
+    " " + (max <= 1 ? singular : plural) + qualifier;
+}

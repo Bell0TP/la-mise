@@ -1,4 +1,4 @@
-import { repo, categories, difficulties, esc, normalize, readJson, mergeRecipes } from "./datos.js?v=cocina";
+import { repo, categories, difficulties, esc, normalize, photoUrl, readJson, mergeRecipes } from "./datos.js?v=semana";
 
 const get = id => document.getElementById(id);
 const editor = get("editor");
@@ -145,6 +145,9 @@ function openEditor(recipe = null) {
   fields.ingredients.value = recipe?.ingredients.map(item => item.name + " | " + item.amount).join("\n") || "";
   fields.steps.value = recipe?.steps.join("\n") || "";
   fields.plating.value = recipe?.plating || "";
+  fields.tip.value = recipe?.tip || "";
+  fields.swap.value = recipe?.swap || "";
+  fields.photo.value = recipe?.photo || "";
   fields.image.value = recipe?.image || "";
   fields.hidden.checked = recipe?.hidden || false;
   fields.daily.checked = recipe?.daily || false;
@@ -208,6 +211,11 @@ form.onsubmit = event => {
     return separator > 0 ? { name: line.slice(0, separator).trim(), amount: line.slice(separator + 1).trim() } : {};
   });
   const steps = lines(value("steps"));
+  const photo = photoUrl(value("photo"));
+  if (value("photo") && !photo) {
+    message("Usa una dirección HTTPS pública para la foto.", true);
+    return;
+  }
   if (!ingredients.length || ingredients.some(item => !item.name || !item.amount) || !steps.length || !value("title") || !value("description")) {
     message("Revisa el nombre, la descripción, los pasos y el formato de los ingredientes.", true);
     return;
@@ -218,6 +226,7 @@ form.onsubmit = event => {
     servings: Number(value("servings")), description: value("description"), ingredients,
     steps, plating: value("plating"), image: value("image"), daily: fields.daily.checked,
     difficulty: value("difficulty"), tested: fields.tested.checked,
+    photo, tip: value("tip"), swap: value("swap"),
   };
   save(id, { recipe, hidden: fields.hidden.checked }, editing ? "Editar receta" : "Añadir receta");
 };

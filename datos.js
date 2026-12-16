@@ -17,6 +17,15 @@ export function recipeLink(id) {
   return "#receta/" + encodeURIComponent(id);
 }
 
+export function photoUrl(input) {
+  if (!input) return "";
+  try {
+    const url = new URL(input);
+    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
+  } catch { /* Leave invalid photo addresses unset. */ }
+  return "";
+}
+
 export const alphabetical = (a, b) => collator.compare(a.title, b.title);
 export const byName = (a, b) => collator.compare(a, b);
 
@@ -67,6 +76,13 @@ const aliases = new Map(Object.entries({
 export function ingredientKey(input) {
   const key = normalize(input);
   return aliases.get(key) || key;
+}
+
+const shoppingForms = new Set(["cebolla morada", "nata para montar", "nata para cocinar", "ralladura de limon", "ralladura de naranja", "flor de sal"]);
+
+export function shoppingKey(input) {
+  const name = normalize(input);
+  return shoppingForms.has(name) ? name : ingredientKey(name);
 }
 
 export function pantryMatches(recipes, selected, basics, exact) {

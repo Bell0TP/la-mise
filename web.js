@@ -1,5 +1,8 @@
-import { alphabet, categories, difficulties, difficultyFor, images, normalize, esc, recipeLink, readJson, mergeRecipes, recipeLetter, byName, ingredientKey, pantryMatches } from "./datos.js?v=cocina";
-import { scaleAmount } from "./raciones.js";
+import { alphabet, categories, difficulties, difficultyFor, images, normalize, esc, recipeLink, photoUrl, readJson, mergeRecipes, recipeLetter, byName, ingredientKey, shoppingKey, pantryMatches } from "./datos.js?v=semana";
+import { scaleAmount } from "./raciones.js?v=semana";
+import { classicIds, classicInfo } from "./clasicos.js";
+import { mealPlanLink, renderWeek } from "./semana.js";
+import { cookingLink, renderCooking, servingsFrom } from "./modo-cocina.js";
 
 const main = document.querySelector("main");
 const index = { query: "", category: "", daily: false, maxTime: 0, difficulty: "", tested: false, letter: "", page: 1 };
@@ -10,13 +13,16 @@ const timeLimits = [20, 30, 45, 60];
 const storageKey = "la-mise.cocina.v1";
 let recipes = [];
 let previousSection = "#indice";
-let notebook = readNotebook() || { favorites: [], cooked: [], shopping: [] };
+let cleanupView = null;
+let notebook = readNotebook() || { favorites: [], cooked: [], shopping: [], meals: [] };
 let unsavedNotebook = false;
 
 function readNotebook() {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey));
-    if (stored && Array.isArray(stored.favorites) && Array.isArray(stored.cooked) && Array.isArray(stored.shopping)) return stored;
+    if (stored && Array.isArray(stored.favorites) && Array.isArray(stored.cooked) && Array.isArray(stored.shopping)) {
+      return { ...stored, meals: Array.isArray(stored.meals) ? stored.meals : [] };
+    }
   } catch { /* The browser may block storage. */ }
   return null;
 }
@@ -41,16 +47,47 @@ function reportStatus(element, message, persisted) {
 function addToShopping(names) {
   let added = 0;
   const persisted = updateNotebook(state => {
-    const keys = new Set(state.shopping.map(item => ingredientKey(item.name)));
+    const stored = new Map(state.shopping.map(item => [shoppingKey(item.name), item]));
     for (const name of names) {
-      const key = ingredientKey(name);
-      if (keys.has(key)) continue;
-      state.shopping.push({ name, checked: false });
-      keys.add(key);
+      const key = shoppingKey(name);
+      const existing = stored.get(key);
+      if (existing) { existing.planOnly = false; continue; }
+      const item = { name, checked: false };
+      state.shopping.push(item);
+      stored.set(key, item);
       added++;
     }
   });
   return { added, persisted };
+}
+
+function addWeekToShopping(items, week, label) {
+  const pending = new Map(items.map(item => [shoppingKey(item.name), item]));
+  return updateNotebook(state => {
+    const sameWeek = state.shoppingWeek?.id === week;
+    state.shopping = state.shopping.flatMap(item => {
+      const key = shoppingKey(item.name);
+      const planned = pending.get(key);
+      if (planned) {
+        pending.delete(key);
+        const sameAmounts = sameWeek && JSON.stringify(item.amounts) === JSON.stringify(planned.amounts);
+        return [{ ...item, amounts: planned.amounts, checked: Boolean(item.checked && sameAmounts) }];
+      }
+      if (item.planOnly) return [];
+      const { amounts, ...manual } = item;
+      return [manual];
+    });
+    for (const item of pending.values()) state.shopping.push({ ...item, checked: false, planOnly: true });
+    state.shoppingWeek = items.length ? { id: week, label } : null;
+  });
+}
+
+function recipePhoto(recipe) {
+  const custom = photoUrl(recipe.photo);
+  if (custom) return { url: custom, caption: "Foto añadida por el editor" };
+  const classic = classicInfo.get(recipe.id);
+  if (classic) return { url: classic.photo, caption: "Imagen ilustrativa" };
+  return images.includes(recipe.image) ? { url: "./assets/" + recipe.image + ".webp", caption: "Imagen ilustrativa" } : null;
 }
 
 function indexLink({ category = "", daily = false, query = "", maxTime = 0, difficulty = "", tested = false } = {}) {
@@ -87,8 +124,9 @@ function home() {
     </div></div>
   </section>
   <section class="wrap block daily-block" aria-labelledby="cocina-diaria">
-    <div class="section-title"><h2 id="cocina-diaria">Cocina de diario</h2><a href="${indexLink({ daily: true })}">Ver recetas de diario ↗</a></div>
+    <div class="section-title"><h2 id="cocina-diaria">Cocina de diario</h2><a href="#clasicos">Ver los clásicos ↗</a></div>
     <div class="daily-links">${dailyLinks()}</div>
+    <p class="note"><a href="${indexLink({ daily: true })}">Ver todas las recetas de diario</a> · <a href="#menu">Preparar el menú semanal</a></p>
   </section>
   <section class="wrap block" aria-labelledby="capitulos">
     <div class="section-title"><h2 id="capitulos">Índice de cocina</h2><a href="#indice">Ver índice completo ↗</a></div>
@@ -114,9 +152,35 @@ function home() {
   </section>`;
 }
 
+function renderClassics() {
+  const byId = new Map(recipes.map(recipe => [recipe.id, recipe]));
+  const classics = classicIds.map(id => byId.get(id)).filter(Boolean);
+  main.innerHTML = `<section class="wrap page">
+    <h1>Clásicos de diario</h1>
+    <p class="page-intro">${classics.length} recetas con trucos y alternativas económicas. Solo las fichas confirmadas desde el panel llevan la marca «Probada en cocina».</p>
+    <div class="classics-grid">${classics.map((recipe, i) => {
+      const photo = recipePhoto(recipe);
+      const tip = recipe.tip || classicInfo.get(recipe.id).tip;
+      return `<article class="classic-card"><a href="${recipeLink(recipe.id)}">
+        <img src="${esc(photo.url)}" alt="" width="580" height="580" ${i >= 3 ? 'loading="lazy"' : ""} referrerpolicy="no-referrer">
+        <h2>${esc(recipe.title)}</h2>
+      </a><p class="subline">${recipe.minutes} min · ${difficultyFor(recipe)}${recipe.tested ? " · Probada en cocina" : ""}</p>
+      <p>${esc(tip)}</p>
+      <p class="note">${photo.caption}</p></article>`;
+    }).join("")}</div>
+  </section>`;
+}
+
 function detail(recipe) {
-  const backLabel = previousSection === "#despensa" ? "Volver a mi despensa" :
-    previousSection.startsWith("#guardadas") ? "Volver a mis recetas" : "Volver al índice";
+  let backLabel = "Volver al índice";
+  if (previousSection === "#despensa") backLabel = "Volver a mi despensa";
+  if (previousSection.startsWith("#guardadas")) backLabel = "Volver a mis recetas";
+  if (previousSection.startsWith("#menu")) backLabel = "Volver al menú semanal";
+  if (previousSection === "#clasicos") backLabel = "Volver a los clásicos";
+  const photo = recipePhoto(recipe);
+  const annotations = classicInfo.get(recipe.id);
+  const tip = recipe.tip || annotations?.tip;
+  const swap = recipe.swap || annotations?.swap;
   return `<article class="wrap page">
     <a class="detail-back" href="${esc(previousSection)}">← ${backLabel}</a>
     <div class="recipe-top"><div>
@@ -124,12 +188,14 @@ function detail(recipe) {
       <h1>${esc(recipe.title)}</h1>
       <p class="page-intro">${esc(recipe.description)}</p>
       <div class="recipe-actions">
+        <a id="modo-cocina" class="btn" href="${esc(cookingLink(recipe))}">Modo cocina</a>
+        <a id="planificar" class="btn btn-line" href="${esc(mealPlanLink(recipe))}">Añadir al menú</a>
         <button id="favorita" type="button" class="btn btn-line" aria-pressed="${notebook.favorites.includes(recipe.id)}"><span class="toggle-mark" aria-hidden="true">✓</span>Favorita</button>
         <button id="cocinada" type="button" class="btn btn-line" aria-pressed="${notebook.cooked.includes(recipe.id)}"><span class="toggle-mark" aria-hidden="true">✓</span>Ya la cociné</button>
         <button id="print" type="button" class="btn btn-line">Imprimir receta</button>
       </div>
       <p id="aviso-receta" class="note feedback" role="status"></p>
-    </div>${images.includes(recipe.image) ? `<img src="./assets/${recipe.image}.webp" width="490" height="740" alt="Emplatado ilustrativo de ${esc(recipe.title)}">` : ""}</div>
+    </div>${photo ? `<figure class="recipe-photo"><img src="${esc(photo.url)}" width="580" height="580" alt="Presentación de ${esc(recipe.title)}" referrerpolicy="no-referrer"><figcaption>${photo.caption}</figcaption></figure>` : ""}</div>
     <div class="recipe-body">
       <section class="ingredients"><h2>Ingredientes</h2>
         <div class="serving-control">
@@ -145,12 +211,16 @@ function detail(recipe) {
       </section>
       <section><h2>Elaboración</h2><ol class="steps">${recipe.steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>
       ${recipe.plating ? `<div class="recipe-finish"><h3>Emplatado</h3><p>${esc(recipe.plating)}</p></div>` : ""}
+      ${tip || swap ? `<div class="recipe-finish tip-grid">
+        ${tip ? `<div><h3>Truco</h3><p>${esc(tip)}</p></div>` : ""}
+        ${swap ? `<div><h3>Sustitución económica</h3><p>${esc(swap)}</p></div>` : ""}
+      </div>` : ""}
       <p class="note"><a href="./temperaturas.html">Tabla de temperaturas de cocción</a></p></section>
     </div>
   </article>`;
 }
 
-function bindDetail(recipe) {
+function bindDetail(recipe, initialServings = recipe.servings) {
   const servings = document.querySelector("#raciones");
   const minus = document.querySelector("#menos-raciones");
   const plus = document.querySelector("#mas-raciones");
@@ -158,7 +228,7 @@ function bindDetail(recipe) {
   const adjustment = document.querySelector("#ajuste-nota");
   const printed = document.querySelector("#raciones-impresas");
   const status = document.querySelector("#aviso-receta");
-  let portionCount = recipe.servings;
+  let portionCount = initialServings;
 
   function applyServings(value) {
     portionCount = value;
@@ -167,6 +237,8 @@ function bindDetail(recipe) {
     recipe.ingredients.forEach(({ amount }, i) => { amounts[i].textContent = scaleAmount(amount, recipe.servings, value); });
     printed.textContent = value + (value === 1 ? " ración" : " raciones");
     adjustment.hidden = value === recipe.servings;
+    document.querySelector("#modo-cocina").href = cookingLink(recipe, value);
+    document.querySelector("#planificar").href = mealPlanLink(recipe, value);
   }
   function changeServings(offset) {
     servings.value = portionCount + offset;
@@ -176,6 +248,7 @@ function bindDetail(recipe) {
   servings.onblur = () => { servings.value = portionCount; };
   minus.onclick = () => changeServings(-1);
   plus.onclick = () => changeServings(1);
+  servings.value = portionCount;
   applyServings(portionCount);
 
   const toggles = [
@@ -385,6 +458,7 @@ function renderShopping() {
   main.innerHTML = `<section class="wrap page">
     <h1>Lista de la compra</h1>
     <p class="page-intro">Añade ingredientes aquí o pasa los que te faltan desde <a href="#despensa">Mi despensa</a>.</p>
+    <p class="note" id="compra-semana" ${notebook.shoppingWeek ? "" : "hidden"}>Menú de la semana: ${esc(notebook.shoppingWeek?.label)}</p>
     <form class="fields pantry" id="compra-form">
       <label>Ingrediente<input id="compra-ingrediente" type="text" maxlength="160" placeholder="Ej. macarrones" required></label>
       <button class="btn" type="submit">Añadir a la compra</button>
@@ -406,9 +480,10 @@ function renderShopping() {
     clear.hidden = remaining === notebook.shopping.length;
   }
   function results() {
-    list.innerHTML = notebook.shopping.map(({ name, checked }) => {
-      const key = esc(ingredientKey(name));
-      return `<li class="row"><label><input type="checkbox" data-item="${key}" ${checked ? "checked" : ""}><span>${esc(name)}</span></label>
+    list.innerHTML = notebook.shopping.map(({ name, checked, amounts }) => {
+      const key = esc(shoppingKey(name));
+      return `<li class="row"><label><input type="checkbox" data-item="${key}" ${checked ? "checked" : ""}><span>${esc(name)}${amounts?.length ?
+        `<span class="subline">${esc(amounts.join(" + "))}</span>` : ""}</span></label>
         <button class="btn btn-line" type="button" data-remove="${key}" aria-label="Quitar ${esc(name)} de la lista">Quitar</button></li>`;
     }).join("");
     updateCount();
@@ -427,7 +502,7 @@ function renderShopping() {
     const checkbox = event.target.closest("input[data-item]");
     if (!checkbox) return;
     const persisted = updateNotebook(state => {
-      const item = state.shopping.find(item => ingredientKey(item.name) === checkbox.dataset.item);
+      const item = state.shopping.find(item => shoppingKey(item.name) === checkbox.dataset.item);
       if (item) item.checked = checkbox.checked;
     });
     updateCount();
@@ -438,7 +513,7 @@ function renderShopping() {
     if (!button) return;
     const position = [...list.children].indexOf(button.closest("li"));
     const persisted = updateNotebook(state => {
-      state.shopping = state.shopping.filter(item => ingredientKey(item.name) !== button.dataset.remove);
+      state.shopping = state.shopping.filter(item => shoppingKey(item.name) !== button.dataset.remove);
     });
     results();
     const next = list.children[Math.min(position, list.children.length - 1)];
@@ -458,6 +533,10 @@ function route() {
   if (!unsavedNotebook) notebook = readNotebook() || notebook;
   const [path, search = ""] = location.hash.slice(1).split("?", 2);
   const [section, raw = ""] = path.split("/");
+  if (section === "contenido") return;
+  cleanupView?.();
+  cleanupView = null;
+  const filters = new URLSearchParams(search);
   let parameter = "";
   try { parameter = decodeURIComponent(raw); } catch { /* Treat malformed links as missing recipes. */ }
   for (const link of document.querySelectorAll("[data-nav]")) {
@@ -466,7 +545,6 @@ function route() {
   }
   document.title = "La Mise · Recetario de alta cocina";
   if (section === "indice") {
-    const filters = new URLSearchParams(search);
     const category = categories.includes(parameter) ? parameter : "";
     const daily = filters.get("diario") === "1";
     const query = filters.get("q") || "";
@@ -488,17 +566,35 @@ function route() {
     renderSaved(cooked ? "cocinadas" : "favoritas");
   } else if (section === "compra") {
     renderShopping();
-  } else if (section === "receta") {
+  } else if (section === "menu") {
+    previousSection = parameter ? "#menu/" + encodeURIComponent(parameter) : "#menu";
+    renderWeek(main, parameter, filters, {
+      recipes, getMeals: () => notebook.meals, getFavorites: () => notebook.favorites,
+      updateMeals: change => updateNotebook(state => change(state.meals)),
+      sendShopping: addWeekToShopping,
+      available: () => [...pantry.items, ...(pantry.basics ? ["agua", "sal", "aceite de oliva"] : [])],
+    });
+  } else if (section === "clasicos") {
+    previousSection = "#clasicos";
+    renderClassics();
+  } else if (section === "receta" || section === "cocinar") {
     const recipe = recipes.find(item => item.id === parameter);
-    main.innerHTML = recipe ? detail(recipe) : '<div class="wrap page"><h1>Receta no disponible</h1><a href="#indice">← Ir al índice</a></div>';
-    if (recipe) {
+    if (!recipe) {
+      main.innerHTML = '<div class="wrap page"><h1>Receta no disponible</h1><a href="#indice">← Ir al índice</a></div>';
+    } else {
       document.title = recipe.title + " · La Mise";
-      bindDetail(recipe);
+      const servings = servingsFrom(filters.get("raciones"), recipe.servings);
+      if (section === "cocinar") {
+        cleanupView = renderCooking(main, recipe, servings);
+      } else {
+        main.innerHTML = detail(recipe);
+        bindDetail(recipe, servings);
+      }
     }
-  } else if (section !== "contenido") {
+  } else {
     main.innerHTML = home();
   }
-  if (section !== "contenido") window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 
 try {

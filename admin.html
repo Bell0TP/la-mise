@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./estilo.css">
   <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js?v=cocina"></script>
+  <script type="module" src="./admin.js?v=semana"></script>
 </head>
 <body class="admin">
   <header class="top"><div class="wrap top-inner">
@@ -70,6 +70,9 @@
       </label>
       <label>Elaboración <small>Un paso por línea.</small><textarea name="steps" rows="6" required maxlength="7000"></textarea></label>
       <label>Emplatado<textarea name="plating" rows="2" maxlength="800"></textarea></label>
+      <label>Truco de cocina <small>Si la ficha tiene un truco de la colección, puedes sustituirlo aquí.</small><textarea name="tip" rows="2" maxlength="500"></textarea></label>
+      <label>Sustitución económica<textarea name="swap" rows="2" maxlength="500"></textarea></label>
+      <label>Enlace a la foto de la receta <small>Usa una dirección HTTPS pública que lleve directamente a la imagen.</small><input type="url" name="photo" maxlength="1000" placeholder="https://…"></label>
       <div class="fields">
         <label>Imagen de la colección<select name="image"><option value="">Sin imagen</option><option value="vieiras">Vieiras</option><option value="magret">Magret</option><option value="chocolate">Chocolate</option></select></label>
         <label class="check"><input type="checkbox" name="hidden"> Guardar oculta</label>
