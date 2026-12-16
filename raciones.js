@@ -83,3 +83,19 @@ export function formatShoppingMeasure({ min, max, singular, plural, qualifier, c
   return formatNumber(min, count) + (max !== min ? "–" + formatNumber(max, count) : "") +
     " " + (max <= 1 ? singular : plural) + qualifier;
 }
+
+const ingredientUnits = "mg|kg|g|ml|cl|dl|l|cucharaditas?|cucharadas?";
+const quantitiesInSteps = new RegExp(
+  `(?<![\\p{L}\\d])(${numberPattern})(?:\\s*[–—-]\\s*(${numberPattern}))?\\s+(${ingredientUnits})(?![\\p{L}])`, "giu",
+);
+const fixedMeasure = /(?:moldes?|vasos?|recipientes?|fuentes?|capacidad)(?:\s+de\s+(?:unos?\s+)?)$/i;
+const perServing = /^\s+(?:de capacidad|por (?:raci[oó]n|persona|plato|pieza|unidad))/i;
+
+export function scaleStep(step, baseline, servings) {
+  if (servings === baseline) return step;
+  return step.replace(quantitiesInSteps, (text, min, max, unit, position) => {
+    if (fixedMeasure.test(step.slice(Math.max(0, position - 40), position)) ||
+        perServing.test(step.slice(position + text.length))) return text;
+    return scaleAmount(min + (max ? "–" + max : "") + " " + unit, baseline, servings);
+  });
+}

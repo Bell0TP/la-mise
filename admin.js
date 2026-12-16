@@ -1,4 +1,5 @@
-import { repo, categories, difficulties, esc, normalize, photoUrl, readJson, mergeRecipes } from "./datos.js?v=semana";
+import { repo, categories, difficulties, esc, recipeSearch, photoUrl, mergeRecipes } from "./datos.js?v=10";
+import { publicRecipes, recipeFile, renderDirectory, renderPublicRecipe, sitemapXml } from "./publicar-recetas.js";
 
 const get = id => document.getElementById(id);
 const editor = get("editor");
@@ -9,6 +10,7 @@ let token = "";
 let base = [];
 let changes = {};
 let sha = "";
+let baseSha = "";
 let page = 1;
 let editing = null;
 let busy = false;
@@ -30,6 +32,7 @@ async function github(path, options = {}) {
       "Accept": "application/vnd.github+json",
       "Authorization": "Bearer " + token,
       "Content-Type": "application/json",
+      ...options.headers,
     },
   });
   if (!response.ok) {
@@ -41,24 +44,35 @@ async function github(path, options = {}) {
   return response.json();
 }
 
-const catalogFile = "/repos/" + repo + "/contents/cambios.json";
+const root = "/repos/" + repo;
+const ref = root + "/git/ref/heads/main";
 const decode = content => new TextDecoder().decode(Uint8Array.from(atob(content), char => char.charCodeAt(0)));
-function encode(value) {
-  const bytes = new TextEncoder().encode(value);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
+
+function fileAt(name, commit) {
+  return github(root + "/contents/" + name + "?ref=" + commit, { headers: { Accept: "application/vnd.github.object+json" } });
+}
+
+async function fileText(file) {
+  return decode(file.content || (await github(root + "/git/blobs/" + file.sha)).content);
+}
+
+function writeGit(path, data, method = "POST") {
+  return github(root + "/git/" + path, { method, body: JSON.stringify(data) });
+}
+
+function treeFile(path, content) {
+  return { path, mode: "100644", type: "blob", ...(content === null ? { sha: null } : { content }) };
 }
 
 function showRows() {
-  const filter = normalize(get("filtro").value);
+  const filter = get("filtro").value;
   const state = get("estado").value;
   const category = get("categoria").value;
   const isTrash = state === "deleted";
   const source = isTrash ? mergeRecipes(base, Object.fromEntries(
     Object.entries(changes).map(([id, change]) => [id, { ...change, deleted: false }]))) : mergeRecipes(base, changes);
-  const list = source.filter(recipe => {
-    return normalize(recipe.title).includes(filter) && (!category || recipe.category === category)
+  const list = recipeSearch(source, filter).filter(recipe => {
+    return (!category || recipe.category === category)
       && (!isTrash || changes[recipe.id]?.deleted)
       && (state !== "visible" || !recipe.hidden) && (state !== "hidden" || recipe.hidden);
   });
@@ -88,16 +102,18 @@ get("conectar").onsubmit = async event => {
   get("token").value = "";
   message("Conectando…");
   try {
-    const [account, file, original] = await Promise.all([
-      github("/user"), github(catalogFile + "?ref=main"), readJson("./recetas.json"),
-    ]);
+    const [account, branch] = await Promise.all([github("/user"), github(ref)]);
     if (account.login.toLowerCase() !== repo.split("/")[0].toLowerCase()) {
       throw new Error("Conecta con la cuenta propietaria de este recetario.");
     }
-    const content = file.content || (await github("/repos/" + repo + "/git/blobs/" + file.sha)).content;
-    changes = JSON.parse(decode(content));
-    base = original;
+    const [file, original] = await Promise.all([
+      fileAt("cambios.json", branch.object.sha), fileAt("recetas.json", branch.object.sha),
+    ]);
+    const [current, originalText] = await Promise.all([fileText(file), fileText(original)]);
+    changes = JSON.parse(current);
+    base = JSON.parse(originalText);
     sha = file.sha;
+    baseSha = original.sha;
     get("acceso").hidden = true;
     get("catalogo").hidden = false;
     get("desconectar").hidden = false;
@@ -152,6 +168,7 @@ function openEditor(recipe = null) {
   fields.hidden.checked = recipe?.hidden || false;
   fields.daily.checked = recipe?.daily || false;
   fields.tested.checked = recipe?.tested || false;
+  fields.testedNote.value = recipe?.testedNote || "";
   fields.difficulty.value = recipe?.difficulty || "";
   message("", true);
   editor.showModal();
@@ -167,13 +184,28 @@ async function save(id, change, note) {
   message("Guardando en GitHub…", inEditor);
   const updated = { ...changes, [id]: change };
   try {
-    const response = await github(catalogFile, {
-      method: "PUT",
-      body: JSON.stringify({
-        message: note, content: encode(JSON.stringify(updated, null, 2) + "\n"), sha, branch: "main",
-      }),
-    });
-    sha = response.content.sha;
+    if (!/^[a-z0-9-]+$/.test(id)) throw new Error("La receta tiene un identificador inválido.");
+    const head = (await github(ref)).object.sha;
+    const [commit, current, original, templateFile] = await Promise.all([
+      github(root + "/git/commits/" + head),
+      fileAt("cambios.json", head), fileAt("recetas.json", head), fileAt("index.html", head),
+    ]);
+    if (current.sha !== sha || original.sha !== baseSha) {
+      throw new Error("El catálogo cambió durante esta sesión. Desconecta y vuelve a entrar antes de guardar.");
+    }
+    const template = await fileText(templateFile);
+    const visible = publicRecipes(base, updated);
+    const before = publicRecipes(base, changes).find(item => item.id === id);
+    const after = visible.find(item => item.id === id);
+    const entries = [treeFile("cambios.json", JSON.stringify(updated, null, 2) + "\n")];
+    if (before || after) entries.push(treeFile(recipeFile(id), after ? renderPublicRecipe(template, after) : null));
+    if (Boolean(before) !== Boolean(after) || before?.title !== after?.title || before?.category !== after?.category) {
+      entries.push(treeFile("recetas/index.html", renderDirectory(template, visible)), treeFile("sitemap.xml", sitemapXml(visible)));
+    }
+    const tree = await writeGit("trees", { base_tree: commit.tree.sha, tree: entries });
+    const saved = await writeGit("commits", { message: note, tree: tree.sha, parents: [head] });
+    await writeGit("refs/heads/main", { sha: saved.sha, force: false }, "PATCH");
+    sha = tree.tree.find(file => file.path === "cambios.json")?.sha || (await fileAt("cambios.json", saved.sha)).sha;
     changes = updated;
     if (inEditor) editor.close();
     showRows();
@@ -226,6 +258,7 @@ form.onsubmit = event => {
     servings: Number(value("servings")), description: value("description"), ingredients,
     steps, plating: value("plating"), image: value("image"), daily: fields.daily.checked,
     difficulty: value("difficulty"), tested: fields.tested.checked,
+    testedNote: fields.tested.checked ? value("testedNote") : "",
     photo, tip: value("tip"), swap: value("swap"),
   };
   save(id, { recipe, hidden: fields.hidden.checked }, editing ? "Editar receta" : "Añadir receta");

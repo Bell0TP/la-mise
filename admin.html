@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./estilo.css">
   <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js?v=semana"></script>
+  <script type="module" src="./admin.js?v=10"></script>
 </head>
 <body class="admin">
   <header class="top"><div class="wrap top-inner">
@@ -79,6 +79,7 @@
         <label class="check"><input type="checkbox" name="daily"> Receta de diario</label>
         <label class="check"><input type="checkbox" name="tested"> Probada en cocina</label>
       </div>
+      <label>Notas de la prueba <small>Si has cocinado esta receta, puedes anotar el tiempo real o qué ajustaste. Se mostrarán junto a la marca «Probada en cocina».</small><textarea name="testedNote" rows="2" maxlength="500"></textarea></label>
       <p id="editor-aviso" role="status"></p>
       <div class="fields"><button type="submit" class="btn">Guardar en GitHub</button></div>
     </form>

@@ -13,7 +13,7 @@ El panel envía el token por HTTPS a la API de GitHub y lo conserva en memoria d
 
 El panel permite corregir la dificultad estimada y marcar las fichas que se hayan probado en cocina. Las favoritas, las recetas cocinadas por cada visitante y la lista de la compra se guardan en su navegador. Cambiar las raciones ajusta la lista de ingredientes y la versión impresa de cada ficha.
 
-El menú semanal guarda comidas y cenas con sus raciones en el navegador. Al pasar una semana a la compra, la lista conserva los ingredientes añadidos manualmente y sustituye los de la semana anterior. Los clásicos incluyen guías de acabado, sustituciones económicas e imágenes ilustrativas. Desde el panel se pueden personalizar los consejos y enlazar fotos propias. El modo cocina muestra un paso a la vez y permite usar temporizadores mientras esa vista está abierta.
+El menú semanal guarda comidas y cenas con sus raciones en el navegador. Al pasar una semana a la compra, la lista conserva los ingredientes añadidos manualmente y sustituye los de la semana anterior. Los clásicos incluyen trucos, sustituciones económicas e imágenes ilustrativas. Desde el panel se pueden personalizar los consejos, enlazar fotos propias y anotar qué se ajustó en las pruebas de cocina. El modo cocina mantiene el paso y los temporizadores al volver a la ficha o recargar en la misma pestaña. Desde Mis recetas se puede exportar e importar una copia de los datos personales.
 
 ## Catálogo
 
@@ -26,4 +26,6 @@ python catalogo/generar.py
 ```
 
 Los cambios del editor se guardan por separado en cambios.json. Para probar en local, ejecuta `python -m http.server 8768` en la raíz y abre `http://localhost:8768`.
+
+Las fichas públicas tienen una URL HTML, un índice en `recetas/` y un mapa del sitio en `sitemap.xml`. El panel actualiza las fichas y el catálogo en un único commit. Después de editar el catálogo o la plantilla HTML fuera del panel, ejecuta `node catalogo/publicar.mjs` y guarda los archivos generados en el mismo commit.
 

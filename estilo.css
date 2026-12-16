@@ -99,6 +99,17 @@ label { display: grid; gap: .35rem; }
 input:not([type=checkbox]), select, textarea { width: 100%; min-width: 0; background: var(--wine-deep); color: var(--cream); border: 1px solid var(--rule); padding: .56rem .75rem; border-radius: 0; min-height: 43px; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .filters { margin: 1rem 0; }
+.search-first { max-width: 720px; margin-top: 1.15rem; }
+.filter-disclosure { max-width: 1100px; margin: .85rem 0; padding: .6rem .8rem; border: 1px solid var(--rule); background: var(--surface); }
+.filter-disclosure > summary, .letter-disclosure > summary { cursor: pointer; font-weight: 650; }
+.filter-disclosure > summary .subline { display: inline; margin-left: .5rem; font-weight: 400; }
+.filter-disclosure > summary .subline:empty { display: none; }
+.filter-disclosure .recipe-filters, .letter-disclosure { margin-top: .75rem; }
+.backup-box { max-width: 710px; padding: 1rem; border: 1px solid var(--rule); }
+.backup-box form { margin-top: 1rem; }
+.timer-banner { padding-block: .4rem; background: var(--paper); color: var(--ink); }
+.directory-list { columns: 3 220px; column-gap: 1.3rem; padding-left: 1.4rem; }
+.directory-list li { margin-bottom: .35rem; break-inside: avoid; }
 .daily-block { padding-bottom: 0; }
 .index-options, .daily-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .index-options { margin-top: 1rem; gap: .75rem 1.3rem; }
@@ -239,7 +250,7 @@ a.row:hover, a.row:focus-visible { color: var(--ink); background: var(--paper); 
 @media print {
   :root { color-scheme: light; }
   body { color: #000; background: #fff; }
-  .top, footer, .detail-back, .recipe-actions, .recipe-photo, .skip, .serving-control, .feedback { display: none; }
+  .top, footer, .detail-back, .recipe-actions, .recipe-photo, .skip, .serving-control, .feedback, .timer-banner { display: none; }
   #raciones-impresas { display: block; }
   .recipe-top:has(img), .recipe-body { display: block; }
   .page { padding: 0; }

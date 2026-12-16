@@ -1,5 +1,71 @@
-import { esc, recipeLink } from "./datos.js?v=semana";
-import { scaleAmount } from "./raciones.js?v=semana";
+import { esc, recipeLink } from "./datos.js?v=10";
+import { scaleAmount, scaleStep } from "./raciones.js?v=10";
+
+const sessionKey = "la-mise.temporizadores.v1";
+let audio;
+const sessions = loadSessions();
+
+function loadSessions() {
+  if (typeof window === "undefined") return new Map();
+  try { return new Map(JSON.parse(sessionStorage.getItem(sessionKey)) || []); }
+  catch { return new Map(); }
+}
+
+function saveSessions() {
+  try { sessionStorage.setItem(sessionKey, JSON.stringify([...sessions])); } catch { /* The open tab still keeps its timers. */ }
+}
+
+function remaining(timer) {
+  return timer.end ? Math.max(0, timer.end - Date.now()) : timer.remaining;
+}
+
+function alarm() {
+  if (!audio || audio.state !== "running") return;
+  const oscillator = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillator.frequency.value = 660;
+  volume.gain.setValueAtTime(0.13, audio.currentTime);
+  volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
+  oscillator.connect(volume);
+  volume.connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(audio.currentTime + 0.6);
+}
+
+function checkTimers() {
+  let finished = false;
+  for (const session of sessions.values()) {
+    for (const [, timer] of session.timers) {
+      if (!timer.end || remaining(timer) > 0) continue;
+      Object.assign(timer, { end: 0, remaining: 0, done: true });
+      finished = true;
+    }
+  }
+  if (finished) { saveSessions(); alarm(); }
+}
+
+export function bindTimerBanner() {
+  const banner = document.querySelector("#temporizador-banner");
+  if (!banner) return;
+  const link = banner.querySelector("a");
+  function update() {
+    checkTimers();
+    const priority = timer => timer.end ? 0 : timer.done ? 1 : 2;
+    const active = location.hash.startsWith("#cocinar/") ? null :
+      [...sessions].flatMap(([id, session]) => session.timers.map(([, timer]) => ({ id, session, timer })))
+        .sort((a, b) => priority(a.timer) - priority(b.timer) || a.timer.end - b.timer.end)[0];
+    banner.hidden = !active;
+    if (!active) return;
+    const { id, session, timer } = active;
+    const text = timer.done ? "Temporizador terminado" : timer.end ?
+      "Temporizador activo · " + clockText(remaining(timer) / 1000) : "Temporizador en pausa";
+    link.href = "#cocinar/" + encodeURIComponent(id) + "?raciones=" + session.servings;
+    if (link.textContent !== text) link.textContent = text;
+  }
+  update();
+  window.addEventListener("hashchange", update);
+  setInterval(update, 500);
+}
 
 export function cookingLink(recipe, servings = recipe.servings) {
   return "#cocinar/" + encodeURIComponent(recipe.id) + "?raciones=" + servings;
@@ -56,7 +122,7 @@ export function renderCooking(main, recipe, servings) {
         <ul class="result-list" id="temporizadores"></ul>
       </section>
     </div>
-    ${servings !== recipe.servings ? '<p class="note">La lista de ingredientes está ajustada. Las cantidades escritas en los pasos corresponden a la receta base.</p>' : ""}
+    <p class="note">Los temporizadores se recuperan al cambiar de vista o recargar esta pestaña. Mantén la pestaña abierta para recibir el aviso.</p>
   </article>`;
 
   const get = id => document.getElementById(id);
@@ -65,14 +131,22 @@ export function renderCooking(main, recipe, servings) {
   const list = get("temporizadores");
   const feedback = get("temporizador-aviso");
   const activeClock = get("reloj-activo");
-  const timers = new Map();
-  let step = 0;
-  let nextId = 1;
-  let audio;
+  const session = sessions.get(recipe.id) || { step: 0, timers: [] };
+  sessions.set(recipe.id, session);
+  session.servings = servings;
+  const timers = new Map(session.timers);
+  const announced = new Set();
+  let step = Math.min(session.step, recipe.steps.length - 1);
+  let nextId = Math.max(0, ...timers.keys()) + 1;
+
+  function save() {
+    Object.assign(session, { step, servings, timers: [...timers] });
+    saveSessions();
+  }
 
   function showStep(focus = false) {
     title.textContent = "Paso " + (step + 1) + " de " + recipe.steps.length;
-    get("paso-texto").textContent = recipe.steps[step];
+    get("paso-texto").textContent = scaleStep(recipe.steps[step], recipe.servings, servings);
     get("paso-anterior").disabled = step === 0;
     get("paso-siguiente").hidden = step + 1 === recipe.steps.length;
     get("terminar").hidden = step + 1 !== recipe.steps.length;
@@ -80,23 +154,6 @@ export function renderCooking(main, recipe, servings) {
     suggestion.hidden = !time;
     suggestion.textContent = "Temporizador · " + clockText(time);
     if (focus) title.focus();
-  }
-
-  function alarm() {
-    if (!audio || audio.state !== "running") return;
-    const oscillator = audio.createOscillator();
-    const volume = audio.createGain();
-    oscillator.frequency.value = 660;
-    volume.gain.setValueAtTime(0.13, audio.currentTime);
-    volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
-    oscillator.connect(volume);
-    volume.connect(audio.destination);
-    oscillator.start();
-    oscillator.stop(audio.currentTime + 0.6);
-  }
-
-  function remaining(timer) {
-    return timer.end ? Math.max(0, timer.end - Date.now()) : timer.remaining;
   }
 
   function renderTimers() {
@@ -130,31 +187,32 @@ export function renderCooking(main, recipe, servings) {
       } catch { /* The visual timer works without audio. */ }
     }
     timers.set(nextId++, { step, end: Date.now() + seconds * 1000, remaining: 0, done: false });
+    save();
     renderTimers();
     feedback.textContent = "Temporizador iniciado para el paso " + (step + 1) + ".";
   }
 
   const interval = setInterval(() => {
+    checkTimers();
     let finished = false;
     for (const [id, timer] of timers) {
+      if (timer.done && !announced.has(id)) {
+        announced.add(id);
+        feedback.textContent = "Ha terminado el temporizador del paso " + (timer.step + 1) + ".";
+        finished = true;
+      }
       if (!timer.end) continue;
       const left = remaining(timer);
       const output = get("reloj-" + id);
       const shown = clockText(left / 1000);
       if (output && output.textContent !== shown) output.textContent = shown;
-      if (left > 0) continue;
-      timer.done = true;
-      timer.end = 0;
-      timer.remaining = 0;
-      feedback.textContent = "Ha terminado el temporizador del paso " + (timer.step + 1) + ".";
-      finished = true;
     }
-    if (finished) { renderTimers(); alarm(); }
+    if (finished) renderTimers();
     else updateActiveClock();
   }, 250);
 
-  get("paso-anterior").onclick = () => { step--; showStep(true); };
-  get("paso-siguiente").onclick = () => { step++; showStep(true); };
+  get("paso-anterior").onclick = () => { step--; save(); showStep(true); };
+  get("paso-siguiente").onclick = () => { step++; save(); showStep(true); };
   suggestion.onclick = () => start(suggestedTime(recipe.steps[step]));
   get("temporizador-form").onsubmit = event => {
     event.preventDefault();
@@ -174,14 +232,16 @@ export function renderCooking(main, recipe, servings) {
     } else if (button.dataset.remove) {
       timers.delete(Number(button.dataset.remove));
     }
+    save();
     renderTimers();
     const next = button.dataset.pause && list.querySelector('[data-pause="' + button.dataset.pause + '"]');
     (next || get("temporizador-min")).focus();
   };
+  checkTimers();
   showStep();
+  renderTimers();
   return () => {
     clearInterval(interval);
-    if (audio) audio.close().catch(() => {});
   };
 }
 

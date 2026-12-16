@@ -1,5 +1,5 @@
-import { esc, normalize, recipeLink, shoppingKey, byName } from "./datos.js?v=semana";
-import { measureForShopping, formatShoppingMeasure } from "./raciones.js?v=semana";
+import { esc, normalize, recipeLink, recipeSearch, shoppingKey, byName } from "./datos.js?v=10";
+import { measureForShopping, formatShoppingMeasure } from "./raciones.js?v=10";
 
 const mealTypes = [["comida", "Comida"], ["cena", "Cena"]];
 const dayFormat = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric" });
@@ -32,8 +32,8 @@ function weekLabel(start, end) {
   return shortDate.formatRange(start, end) + " de " + end.getFullYear();
 }
 
-export function mealPlanLink(recipe, servings = recipe.servings) {
-  return "#menu?receta=" + encodeURIComponent(recipe.id) + "&raciones=" + servings;
+export function mealPlanLink(recipe, servings = recipe.servings, week = "#menu") {
+  return week + "?receta=" + encodeURIComponent(recipe.id) + "&raciones=" + servings;
 }
 
 export function aggregateWeek(meals, recipesById) {
@@ -81,10 +81,10 @@ export function renderWeek(main, parameter, filters, context) {
   main.innerHTML = `<section class="wrap page">
     <h1>Menú semanal</h1>
     <div class="week-nav">
-      <a class="btn btn-line" href="#menu/${dateKey(moveDate(first, -7))}">← Semana anterior</a>
+      <a class="btn btn-line" data-week href="#menu/${dateKey(moveDate(first, -7))}">← Semana anterior</a>
       <h2>${esc(label)}</h2>
-      <a class="btn btn-line" href="#menu/${dateKey(moveDate(first, 7))}">Siguiente semana →</a>
-      <a href="#menu/${dateKey(weekStart())}">Esta semana</a>
+      <a class="btn btn-line" data-week href="#menu/${dateKey(moveDate(first, 7))}">Siguiente semana →</a>
+      <a data-week href="#menu/${dateKey(weekStart())}">Esta semana</a>
     </div>
     <form class="fields menu-form" id="menu-form">
       <label>Buscar receta<input id="menu-buscar" type="search" placeholder="Ej. macarrones" value="${esc(chosen?.title || "")}"></label>
@@ -123,7 +123,7 @@ export function renderWeek(main, parameter, filters, context) {
   function fillRecipes(selectedId = "") {
     const term = normalize(query.value);
     const favorites = getFavorites();
-    const matches = term ? recipes.filter(recipe => normalize(recipe.title).includes(term)).slice(0, 25) :
+    const matches = term ? recipeSearch(recipes, term).slice(0, 25) :
       [...favorites.map(id => byId.get(id)).filter(Boolean), ...recipes.filter(recipe => recipe.daily && !favorites.includes(recipe.id)).slice(0, 25)].slice(0, 25);
     if (selectedId && !matches.some(recipe => recipe.id === selectedId)) matches.unshift(byId.get(selectedId));
     select.innerHTML = '<option value="">' + (matches.length ? "Selecciona una receta" : "No se encontró ninguna receta") + "</option>" +
@@ -174,6 +174,14 @@ export function renderWeek(main, parameter, filters, context) {
 
   fillRecipes(chosen?.id);
   renderMeals();
+  for (const link of main.querySelectorAll("[data-week]")) {
+    link.onclick = () => {
+      const recipe = byId.get(select.value);
+      if (recipe && portions.validity.valid) {
+        link.href = mealPlanLink(recipe, portions.valueAsNumber, link.hash.split("?")[0]);
+      }
+    };
+  }
 
   query.oninput = () => fillRecipes();
   select.onchange = () => {

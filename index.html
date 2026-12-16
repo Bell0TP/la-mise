@@ -1,16 +1,22 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-static="true">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#350e1b">
-  <meta name="description" content="Recetario de alta cocina en español. Busca por categoría o encuentra qué cocinar con los ingredientes de tu despensa.">
+  <meta name="description" content="Recetas de diario y de alta cocina con ingredientes y pasos. Busca por nombre, organiza el menú semanal y prepara tu lista de la compra.">
   <title>La Mise · Recetario de alta cocina</title>
+  <link rel="canonical" href="https://bell0tp.github.io/la-mise/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="La Mise · Cocina en casa">
+  <meta property="og:description" content="Recetas de diario y de alta cocina, despensa y menú semanal.">
+  <meta property="og:image" content="https://bell0tp.github.io/la-mise/assets/portada.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./estilo.css?v=semana">
-  <script src="./web.js?v=semana" type="module"></script>
+  <link rel="stylesheet" href="./estilo.css?v=10">
+  <noscript><style>.requires-js { display: none !important; } #raciones-impresas { display: block; }</style></noscript>
+  <script src="./web.js?v=10" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -28,6 +34,7 @@
       </nav>
     </div>
   </header>
+  <div class="timer-banner" id="temporizador-banner" hidden><div class="wrap"><a href="#indice"></a></div></div>
   <main id="contenido" tabindex="-1">
     <div class="wrap status" role="status">Abriendo el recetario…</div>
   </main>
@@ -35,10 +42,11 @@
     <div class="wrap footer-inner">
       <a class="wordmark" href="#inicio">La Mise<i>.</i></a>
       <p>Recetario independiente de alta cocina. Imágenes ilustrativas.</p>
+      <a href="./recetas/">Recetario completo</a>
       <a href="./admin.html">Panel de administración ↗</a>
     </div>
   </footer>
-  <noscript><p class="wrap">Activa JavaScript para consultar las recetas y usar la despensa.</p></noscript>
+  <noscript><p class="wrap"><a href="./recetas/">Consulta el recetario en HTML</a>. Activa JavaScript para usar herramientas como la despensa y el menú semanal.</p></noscript>
 </body>
 </html>
 

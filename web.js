@@ -1,49 +1,20 @@
-import { alphabet, categories, difficulties, difficultyFor, images, normalize, esc, recipeLink, photoUrl, readJson, mergeRecipes, recipeLetter, byName, ingredientKey, shoppingKey, pantryMatches } from "./datos.js?v=semana";
-import { scaleAmount } from "./raciones.js?v=semana";
+import { alphabet, categories, difficulties, difficultyFor, images, esc, recipeLink, recipeSearch, similarRecipes, readJson, mergeRecipes, recipeLetter, byName, ingredientKey, shoppingKey, pantryMatches } from "./datos.js?v=10";
 import { classicIds, classicInfo } from "./clasicos.js";
-import { mealPlanLink, renderWeek } from "./semana.js";
-import { cookingLink, renderCooking, servingsFrom } from "./modo-cocina.js";
+import { renderWeek } from "./semana.js?v=10";
+import { bindTimerBanner, renderCooking, servingsFrom } from "./modo-cocina.js?v=10";
+import { bindDetail, detail, recipePhoto } from "./ficha.js";
+import { notebook, refreshNotebook, updateNotebook, reportStatus, backupText, readBackup, restoreBackup } from "./cocina-local.js";
+import { publicRecipePath } from "./publicar-recetas.js";
 
 const main = document.querySelector("main");
 const index = { query: "", category: "", daily: false, maxTime: 0, difficulty: "", tested: false, letter: "", page: 1 };
-const pantry = { items: [], basics: true, exact: false, page: 1 };
+const pantry = { ...notebook.pantry, page: 1 };
 const saved = { page: 1, type: "favoritas" };
 const pageSize = 24;
 const timeLimits = [20, 30, 45, 60];
-const storageKey = "la-mise.cocina.v1";
 let recipes = [];
 let previousSection = "#indice";
 let cleanupView = null;
-let notebook = readNotebook() || { favorites: [], cooked: [], shopping: [], meals: [] };
-let unsavedNotebook = false;
-
-function readNotebook() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey));
-    if (stored && Array.isArray(stored.favorites) && Array.isArray(stored.cooked) && Array.isArray(stored.shopping)) {
-      return { ...stored, meals: Array.isArray(stored.meals) ? stored.meals : [] };
-    }
-  } catch { /* The browser may block storage. */ }
-  return null;
-}
-
-function updateNotebook(change) {
-  if (!unsavedNotebook) notebook = readNotebook() || notebook;
-  change(notebook);
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(notebook));
-    unsavedNotebook = false;
-    return true;
-  } catch {
-    unsavedNotebook = true;
-    return false;
-  }
-}
-
-function reportStatus(element, message, persisted) {
-  element.textContent = message + (persisted ? "" : " El navegador no pudo guardarlo al cerrar la página.");
-}
-
 function addToShopping(names) {
   let added = 0;
   const persisted = updateNotebook(state => {
@@ -80,14 +51,6 @@ function addWeekToShopping(items, week, label) {
     for (const item of pending.values()) state.shopping.push({ ...item, checked: false, planOnly: true });
     state.shoppingWeek = items.length ? { id: week, label } : null;
   });
-}
-
-function recipePhoto(recipe) {
-  const custom = photoUrl(recipe.photo);
-  if (custom) return { url: custom, caption: "Foto añadida por el editor" };
-  const classic = classicInfo.get(recipe.id);
-  if (classic) return { url: classic.photo, caption: "Imagen ilustrativa" };
-  return images.includes(recipe.image) ? { url: "./assets/" + recipe.image + ".webp", caption: "Imagen ilustrativa" } : null;
 }
 
 function indexLink({ category = "", daily = false, query = "", maxTime = 0, difficulty = "", tested = false } = {}) {
@@ -171,105 +134,6 @@ function renderClassics() {
   </section>`;
 }
 
-function detail(recipe) {
-  let backLabel = "Volver al índice";
-  if (previousSection === "#despensa") backLabel = "Volver a mi despensa";
-  if (previousSection.startsWith("#guardadas")) backLabel = "Volver a mis recetas";
-  if (previousSection.startsWith("#menu")) backLabel = "Volver al menú semanal";
-  if (previousSection === "#clasicos") backLabel = "Volver a los clásicos";
-  const photo = recipePhoto(recipe);
-  const annotations = classicInfo.get(recipe.id);
-  const tip = recipe.tip || annotations?.tip;
-  const swap = recipe.swap || annotations?.swap;
-  return `<article class="wrap page">
-    <a class="detail-back" href="${esc(previousSection)}">← ${backLabel}</a>
-    <div class="recipe-top"><div>
-      <p class="recipe-meta">${esc(recipe.category)} · ${recipe.minutes} min · ${difficultyFor(recipe)}${recipe.daily ? " · De diario" : ""}${recipe.tested ? " · Probada en cocina" : ""}</p>
-      <h1>${esc(recipe.title)}</h1>
-      <p class="page-intro">${esc(recipe.description)}</p>
-      <div class="recipe-actions">
-        <a id="modo-cocina" class="btn" href="${esc(cookingLink(recipe))}">Modo cocina</a>
-        <a id="planificar" class="btn btn-line" href="${esc(mealPlanLink(recipe))}">Añadir al menú</a>
-        <button id="favorita" type="button" class="btn btn-line" aria-pressed="${notebook.favorites.includes(recipe.id)}"><span class="toggle-mark" aria-hidden="true">✓</span>Favorita</button>
-        <button id="cocinada" type="button" class="btn btn-line" aria-pressed="${notebook.cooked.includes(recipe.id)}"><span class="toggle-mark" aria-hidden="true">✓</span>Ya la cociné</button>
-        <button id="print" type="button" class="btn btn-line">Imprimir receta</button>
-      </div>
-      <p id="aviso-receta" class="note feedback" role="status"></p>
-    </div>${photo ? `<figure class="recipe-photo"><img src="${esc(photo.url)}" width="580" height="580" alt="Presentación de ${esc(recipe.title)}" referrerpolicy="no-referrer"><figcaption>${photo.caption}</figcaption></figure>` : ""}</div>
-    <div class="recipe-body">
-      <section class="ingredients"><h2>Ingredientes</h2>
-        <div class="serving-control">
-          <label for="raciones">Raciones</label>
-          <button type="button" id="menos-raciones" class="btn btn-line" aria-label="Quitar una ración">−</button>
-          <input id="raciones" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${recipe.servings}">
-          <button type="button" id="mas-raciones" class="btn btn-line" aria-label="Añadir una ración">+</button>
-        </div>
-        <p id="raciones-impresas">${recipe.servings} ${recipe.servings === 1 ? "ración" : "raciones"}</p>
-        <p id="ajuste-nota" class="adjustment-note" hidden>Los ingredientes se ajustan a las raciones elegidas. Las cantidades escritas en los pasos corresponden a la receta base. Ajusta la sal al gusto y, si necesitas una fracción de huevo, bátelo y mide esa parte.</p>
-        <ul>${recipe.ingredients.map(({name, amount}) =>
-        `<li><label><input type="checkbox"><span><strong data-amount>${esc(amount)}</strong> · ${esc(name)}</span></label></li>`).join("")}</ul>
-      </section>
-      <section><h2>Elaboración</h2><ol class="steps">${recipe.steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>
-      ${recipe.plating ? `<div class="recipe-finish"><h3>Emplatado</h3><p>${esc(recipe.plating)}</p></div>` : ""}
-      ${tip || swap ? `<div class="recipe-finish tip-grid">
-        ${tip ? `<div><h3>Truco</h3><p>${esc(tip)}</p></div>` : ""}
-        ${swap ? `<div><h3>Sustitución económica</h3><p>${esc(swap)}</p></div>` : ""}
-      </div>` : ""}
-      <p class="note"><a href="./temperaturas.html">Tabla de temperaturas de cocción</a></p></section>
-    </div>
-  </article>`;
-}
-
-function bindDetail(recipe, initialServings = recipe.servings) {
-  const servings = document.querySelector("#raciones");
-  const minus = document.querySelector("#menos-raciones");
-  const plus = document.querySelector("#mas-raciones");
-  const amounts = document.querySelectorAll("[data-amount]");
-  const adjustment = document.querySelector("#ajuste-nota");
-  const printed = document.querySelector("#raciones-impresas");
-  const status = document.querySelector("#aviso-receta");
-  let portionCount = initialServings;
-
-  function applyServings(value) {
-    portionCount = value;
-    minus.disabled = value === Number(servings.min);
-    plus.disabled = value === Number(servings.max);
-    recipe.ingredients.forEach(({ amount }, i) => { amounts[i].textContent = scaleAmount(amount, recipe.servings, value); });
-    printed.textContent = value + (value === 1 ? " ración" : " raciones");
-    adjustment.hidden = value === recipe.servings;
-    document.querySelector("#modo-cocina").href = cookingLink(recipe, value);
-    document.querySelector("#planificar").href = mealPlanLink(recipe, value);
-  }
-  function changeServings(offset) {
-    servings.value = portionCount + offset;
-    applyServings(servings.valueAsNumber);
-  }
-  servings.oninput = () => { if (servings.validity.valid && servings.value) applyServings(servings.valueAsNumber); };
-  servings.onblur = () => { servings.value = portionCount; };
-  minus.onclick = () => changeServings(-1);
-  plus.onclick = () => changeServings(1);
-  servings.value = portionCount;
-  applyServings(portionCount);
-
-  const toggles = [
-    ["#favorita", "favorites", "Guardada en favoritas.", "Quitada de favoritas."],
-    ["#cocinada", "cooked", "Marcada como cocinada.", "Quitada de cocinadas."],
-  ];
-  for (const [selector, key, added, removed] of toggles) {
-    const button = document.querySelector(selector);
-    button.onclick = () => {
-      let active;
-      const persisted = updateNotebook(state => {
-        active = !state[key].includes(recipe.id);
-        state[key] = active ? [...state[key], recipe.id] : state[key].filter(id => id !== recipe.id);
-      });
-      button.setAttribute("aria-pressed", active);
-      reportStatus(status, active ? added : removed, persisted);
-    };
-  }
-  document.querySelector("#print").onclick = () => window.print();
-}
-
 function pager(container, state, total, render) {
   const pages = Math.ceil(total / pageSize);
   if (pages <= 1) { container.innerHTML = ""; return; }
@@ -289,9 +153,12 @@ function pager(container, state, total, render) {
 
 function renderIndex() {
   main.innerHTML = `<section class="wrap page">
-    <h1>Índice de recetas</h1><p class="page-intro">Explora por categoría y por orden alfabético.</p>
+    <h1>Índice de recetas</h1>
+    <label class="search-first">Buscar por nombre<input id="buscar" type="search" placeholder="Ej. macarrones atún" value="${esc(index.query)}"></label>
+    <div class="index-options"><div class="daily-links" aria-label="Búsquedas frecuentes">${dailyLinks()}</div></div>
+    <details class="filter-disclosure" id="filtros-recetas" ${matchMedia("(min-width: 760px)").matches ? "open" : ""}>
+    <summary>Filtros <span class="subline" id="filtros-activos"></span></summary>
     <div class="fields recipe-filters">
-      <label>Buscar por nombre<input id="buscar" type="search" placeholder="Ej. macarrones o romesco" value="${esc(index.query)}"></label>
       <label>Categoría<select id="categoria"><option value="">Todas las categorías</option>${categories.map(category =>
         `<option value="${esc(category)}" ${category === index.category ? "selected" : ""}>${esc(category)}</option>`).join("")}</select></label>
       <label>Tiempo máximo<select id="tiempo"><option value="0">Cualquier duración</option>${timeLimits.map(minutes =>
@@ -302,19 +169,22 @@ function renderIndex() {
     <div class="index-options">
       <label><input id="diario" type="checkbox" ${index.daily ? "checked" : ""}> Solo recetas de diario</label>
       <label><input id="probadas" type="checkbox" ${index.tested ? "checked" : ""}> Solo probadas en cocina</label>
-      <div class="daily-links" aria-label="Búsquedas frecuentes">${dailyLinks()}</div>
     </div>
-    <div id="letras" class="letters filters" aria-label="Filtrar por letra"></div>
+    <details class="letter-disclosure" ${index.letter ? "open" : ""}><summary>Filtrar por letra</summary>
+      <div id="letras" class="letters filters" aria-label="Filtrar por letra"></div>
+    </details>
+    </details>
     <p id="recuento" class="result-count" role="status"></p><div id="resultados" tabindex="-1"></div><div id="paginas" class="pager"></div>
   </section>`;
   const letters = document.querySelector("#letras");
   function results() {
-    const query = normalize(index.query);
-    const filtered = recipes.filter(recipe => (!index.category || recipe.category === index.category)
+    const eligible = recipes.filter(recipe => (!index.category || recipe.category === index.category)
       && (!index.daily || recipe.daily) && (!index.tested || recipe.tested)
       && (!index.maxTime || recipe.minutes <= index.maxTime)
-      && (!index.difficulty || difficultyFor(recipe) === index.difficulty)
-      && normalize(recipe.title).includes(query));
+      && (!index.difficulty || difficultyFor(recipe) === index.difficulty));
+    const filtered = recipeSearch(eligible, index.query);
+    const active = [index.category, index.maxTime && index.maxTime + " min", index.difficulty, index.daily && "De diario", index.tested && "Probadas", index.letter].filter(Boolean);
+    document.querySelector("#filtros-activos").textContent = active.join(" · ");
     const present = new Set(filtered.map(recipe => recipeLetter(recipe.title)));
     const focusLetter = letters.contains(document.activeElement) ? document.activeElement.dataset.letter : undefined;
     letters.innerHTML = ["", ...alphabet].map(letter => `<button type="button" data-letter="${letter}" aria-pressed="${letter === index.letter}" ${letter && !present.has(letter) && letter !== index.letter ? "disabled" : ""}>${letter || "Todas"}</button>`).join("");
@@ -332,7 +202,13 @@ function renderIndex() {
       return subset.length ? `<section class="group"><h2>${esc(category)}</h2><ul class="result-list">${subset.map(recipe => `<li>${row(recipe)}</li>`).join("")}</ul></section>` : "";
     }).join("");
     document.querySelector("#recuento").textContent = total === 1 ? "1 receta" : `${total.toLocaleString("es-ES")} recetas`;
-    document.querySelector("#resultados").innerHTML = total ? markup : "<p>No hay recetas con estos filtros.</p>";
+    const suggestions = total ? [] : similarRecipes(eligible, index.query);
+    const empty = index.tested && !recipes.some(recipe => recipe.tested)
+      ? 'Aún no hay fichas con la marca «Probada en cocina». Puedes <a href="#clasicos">explorar los clásicos de diario</a>.'
+      : 'No hay recetas con estos filtros. Prueba otro término o <a href="#indice">quita los filtros</a>.';
+    document.querySelector("#resultados").innerHTML = total ? markup :
+      (suggestions.length ? `<p>¿Buscabas alguna de estas recetas?</p><ul class="result-list">${suggestions.map(recipe => `<li>${row(recipe)}</li>`).join("")}</ul>` :
+        `<p>${empty}</p>`);
     pager(document.querySelector("#paginas"), index, total, results);
   }
   function applyFilters(filters) {
@@ -359,7 +235,7 @@ function renderPantry() {
   main.innerHTML = `<section class="wrap page">
     <h1>Mi despensa</h1><p class="page-intro">Añade lo que tienes. Verás qué puedes cocinar y qué te falta. <a href="#compra">Ver lista de la compra ↗</a></p>
     <form class="fields pantry" id="despensa-form">
-      <label>Ingredientes<input id="ingrediente" list="sugerencias" autocomplete="off" placeholder="Ej. tomate, ajo y limón" required></label>
+      <label>Ingredientes<input id="ingrediente" list="sugerencias" autocomplete="off" maxlength="1600" placeholder="Ej. tomate, ajo y limón" required></label>
       <datalist id="sugerencias">${names.map(name => `<option value="${esc(name)}"></option>`).join("")}</datalist>
       <button class="btn" type="submit">Añadir ingredientes</button>
     </form>
@@ -375,6 +251,11 @@ function renderPantry() {
   const chips = document.querySelector("#ingredientes-elegidos");
   const found = document.querySelector("#resultados");
   const notice = document.querySelector("#aviso-despensa");
+  function savePantry() {
+    const { items, basics, exact } = pantry;
+    const persisted = updateNotebook(state => { state.pantry = { items: [...items], basics, exact }; });
+    if (!persisted) reportStatus(notice, "Tus ingredientes están disponibles en esta página.", false);
+  }
   function results() {
     chips.innerHTML = pantry.items.map((item, index) => `<button data-index="${index}" aria-label="Quitar ${esc(item)}">${esc(item)} <span aria-hidden="true">×</span></button>`).join("");
     const matches = pantryMatches(recipes, pantry.items, pantry.basics, pantry.exact);
@@ -383,8 +264,9 @@ function renderPantry() {
       `${matches.length.toLocaleString("es-ES")} coincidencias · ${complete} con todo lo necesario` : "Añade un ingrediente para ver ideas.";
     const visible = matches.slice((pantry.page - 1) * pageSize, pantry.page * pageSize);
     found.innerHTML = visible.length ?
-      `<ul class="result-list">${visible.map(({recipe, missing}, i) => `<li class="pantry-result">
-        ${row(recipe, missing.length ? " · Falta: " + esc(missing.join(", ")) : " · Tienes todos los ingredientes")}
+      `<ul class="result-list">${visible.map(({recipe, missing, related}, i) => `<li class="pantry-result">
+        ${row(recipe, (missing.length ? " · Falta: " + esc(missing.join(", ")) : " · Tienes todos los ingredientes") +
+          (related.length ? " · Comprueba el tipo: " + esc(related.map(({have, needed}) => have + " / pide " + needed).join("; ")) : ""))}
         ${missing.length ? `<button class="btn btn-line" type="button" data-buy="${i}" aria-label="Añadir faltantes de ${esc(recipe.title)} a la compra">Añadir faltantes</button>` : ""}
       </li>`).join("")}</ul>` :
       pantry.items.length ? "<p>No hay coincidencias con estos filtros. Añade otro ingrediente o desmarca «Solo recetas completas».</p>" : "";
@@ -409,10 +291,11 @@ function renderPantry() {
     const additions = canonical ? [canonical] : value.split(/[,;\n]+|\s+y\s+/i);
     for (const raw of additions) {
       const item = raw.trim();
-      if (item && !pantry.items.some(existing => ingredientKey(existing) === ingredientKey(item))) pantry.items.push(item);
+      if (item && item.length <= 160 && !pantry.items.some(existing => ingredientKey(existing) === ingredientKey(item))) pantry.items.push(item);
     }
     input.value = "";
     pantry.page = 1;
+    savePantry();
     results();
     input.focus();
   };
@@ -421,11 +304,12 @@ function renderPantry() {
     if (!button) return;
     pantry.items.splice(Number(button.dataset.index), 1);
     pantry.page = 1;
+    savePantry();
     results();
     input.focus();
   };
-  document.querySelector("#basicos").onchange = event => { Object.assign(pantry, { basics: event.target.checked, page: 1 }); results(); };
-  document.querySelector("#exactas").onchange = event => { Object.assign(pantry, { exact: event.target.checked, page: 1 }); results(); };
+  document.querySelector("#basicos").onchange = event => { Object.assign(pantry, { basics: event.target.checked, page: 1 }); savePantry(); results(); };
+  document.querySelector("#exactas").onchange = event => { Object.assign(pantry, { exact: event.target.checked, page: 1 }); savePantry(); results(); };
   results();
 }
 
@@ -438,6 +322,7 @@ function renderSaved(type) {
       <a href="#guardadas" ${cooked ? "" : 'aria-current="page"'}>Favoritas</a>
       <a href="#guardadas/cocinadas" ${cooked ? 'aria-current="page"' : ""}>Cocinadas</a>
     </nav>
+    <p class="note"><a href="#copia">Copiar mis datos a otro dispositivo ↗</a></p>
     <div id="resultados" tabindex="-1"></div><div id="paginas" class="pager"></div>
   </section>`;
   const ids = new Set(notebook[cooked ? "cooked" : "favorites"]);
@@ -529,8 +414,51 @@ function renderShopping() {
   results();
 }
 
+function renderBackup() {
+  main.innerHTML = `<section class="wrap page">
+    <h1>Mis datos</h1>
+    <p class="page-intro">Descarga una copia de tus favoritas, recetas cocinadas, despensa, menú y compra. Puedes abrirla en La Mise desde otro dispositivo.</p>
+    <div class="backup-box">
+      <button class="btn" id="descargar-copia" type="button">Descargar copia</button>
+      <form class="fields" id="importar-copia">
+        <label>Copia de La Mise<input id="archivo-copia" type="file" accept=".json,application/json" required></label>
+        <button class="btn btn-line" type="submit">Restaurar copia</button>
+      </form>
+      <p class="note">Restaurar una copia sustituye los datos de este navegador.</p>
+      <p class="feedback" id="aviso-copia" role="status"></p>
+    </div>
+  </section>`;
+  const notice = document.querySelector("#aviso-copia");
+  document.querySelector("#descargar-copia").onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
+    link.download = "la-mise-copia.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    notice.textContent = "Copia lista para descargar.";
+  };
+  document.querySelector("#importar-copia").onsubmit = async event => {
+    event.preventDefault();
+    const input = document.querySelector("#archivo-copia");
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 2000000) throw new Error("El archivo es demasiado grande.");
+      const restored = readBackup(await file.text());
+      if (!confirm("¿Sustituir tus datos de este navegador por los de la copia?")) return;
+      const persisted = restoreBackup(restored);
+      Object.assign(pantry, notebook.pantry, { page: 1 });
+      input.value = "";
+      reportStatus(notice, "Copia restaurada.", persisted);
+    } catch (error) {
+      notice.textContent = error.message;
+    }
+  };
+}
+
 function route() {
-  if (!unsavedNotebook) notebook = readNotebook() || notebook;
+  refreshNotebook();
+  Object.assign(pantry, notebook.pantry);
   const [path, search = ""] = location.hash.slice(1).split("?", 2);
   const [section, raw = ""] = path.split("/");
   if (section === "contenido") return;
@@ -544,6 +472,8 @@ function route() {
     else link.removeAttribute("aria-current");
   }
   document.title = "La Mise · Recetario de alta cocina";
+  const titles = { indice: "Índice de recetas", despensa: "Mi despensa", menu: "Menú semanal", compra: "Lista de la compra", guardadas: "Mis recetas", copia: "Mis datos", clasicos: "Clásicos de diario" };
+  if (Object.hasOwn(titles, section)) document.title = titles[section] + " · La Mise";
   if (section === "indice") {
     const category = categories.includes(parameter) ? parameter : "";
     const daily = filters.get("diario") === "1";
@@ -566,6 +496,8 @@ function route() {
     renderSaved(cooked ? "cocinadas" : "favoritas");
   } else if (section === "compra") {
     renderShopping();
+  } else if (section === "copia") {
+    renderBackup();
   } else if (section === "menu") {
     previousSection = parameter ? "#menu/" + encodeURIComponent(parameter) : "#menu";
     renderWeek(main, parameter, filters, {
@@ -587,8 +519,8 @@ function route() {
       if (section === "cocinar") {
         cleanupView = renderCooking(main, recipe, servings);
       } else {
-        main.innerHTML = detail(recipe);
-        bindDetail(recipe, servings);
+        main.innerHTML = detail(recipe, previousSection, notebook, Boolean(document.documentElement.dataset.static));
+        bindDetail(recipe, servings, publicRecipePath(recipe.id));
       }
     }
   } else {
@@ -600,7 +532,9 @@ function route() {
 try {
   const [base, changes] = await Promise.all([readJson("./recetas.json"), readJson("./cambios.json")]);
   recipes = mergeRecipes(base, changes).filter(recipe => !recipe.hidden);
-  route();
+  if (location.hash === "#contenido") main.innerHTML = home();
+  else route();
+  bindTimerBanner();
   addEventListener("hashchange", () => { route(); main.focus({ preventScroll: true }); });
 } catch {
   main.innerHTML = '<div class="wrap status"><p>El recetario no se ha podido cargar.</p><button id="reintentar" class="btn">Reintentar</button></div>';

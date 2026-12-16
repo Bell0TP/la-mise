@@ -29,6 +29,49 @@ export function photoUrl(input) {
 export const alphabetical = (a, b) => collator.compare(a.title, b.title);
 export const byName = (a, b) => collator.compare(a, b);
 
+const searchAliases = new Map([
+  ["macarones", "macarrones"], ["macaron", "macarron"], ["spaghetti", "espaguetis"],
+  ["espagueti", "espaguetis"], ["espageti", "espaguetis"], ["espagetis", "espaguetis"],
+  ["carbonarra", "carbonara"],
+]);
+const searchFillers = new Set(["a", "al", "de", "del", "el", "la", "las", "los", "con", "y", "en", "para"]);
+
+function searchTerms(query) {
+  const words = normalize(query).match(/[a-z0-9]+/g) || [];
+  const content = words.filter(word => !searchFillers.has(word));
+  return (content.length ? content : words).map(word => searchAliases.get(word) || word);
+}
+
+export function recipeSearch(recipes, query) {
+  const terms = searchTerms(query);
+  if (!terms.length) return recipes;
+  return recipes.filter(recipe => {
+    const title = normalize(recipe.title);
+    return terms.every(term => title.includes(term));
+  });
+}
+
+function nearWord(term, word) {
+  if (term.length < 4 || Math.abs(term.length - word.length) > 1) return false;
+  const firstDifference = [...term].findIndex((letter, index) => letter !== word[index]);
+  if (firstDifference === -1) return true;
+  const tail = firstDifference + 1;
+  if (term.length > word.length) return term.slice(tail) === word.slice(firstDifference);
+  if (term.length < word.length) return term.slice(firstDifference) === word.slice(tail);
+  return term.slice(tail) === word.slice(tail) ||
+    (term[firstDifference] === word[tail] && term[tail] === word[firstDifference] && term.slice(tail + 1) === word.slice(tail + 1));
+}
+
+export function similarRecipes(recipes, query) {
+  const terms = searchTerms(query);
+  if (!terms.some(term => term.length >= 4)) return [];
+  return recipes.filter(recipe => {
+    const title = normalize(recipe.title);
+    const words = title.match(/[a-z0-9]+/g) || [];
+    return terms.every(term => title.includes(term) || words.some(word => nearWord(term, word)));
+  }).slice(0, 3);
+}
+
 export function difficultyFor(recipe) {
   if (difficulties.includes(recipe.difficulty)) return recipe.difficulty;
   const title = normalize(recipe.title);
@@ -61,15 +104,14 @@ export function recipeLetter(title) {
 
 const aliases = new Map(Object.entries({
   tomates: "tomate", patatas: "patata", papas: "patata", papa: "patata",
-  nata: "nata liquida", "nata para montar": "nata liquida", "nata para cocinar": "nata liquida",
-  "crema de leche": "nata liquida", huevos: "huevo", limones: "limon", limas: "lima",
+  nata: "nata liquida", "crema de leche": "nata liquida", huevos: "huevo", limones: "limon", limas: "lima",
   almendras: "almendra", frambuesas: "frambuesa", fresas: "fresa", zanahorias: "zanahoria",
-  "aceite": "aceite de oliva", "aove": "aceite de oliva", "flor de sal": "sal",
-  "tomates maduros": "tomate", "tomates cherry": "tomate cherry", "cebolla morada": "cebolla",
+  "aceite": "aceite", "aove": "aceite de oliva",
+  "tomates maduros": "tomate", "tomate maduro": "tomate", "tomates cherry": "tomate cherry",
   naranjas: "naranja", chalotas: "chalota", langostinos: "langostino", vieiras: "vieira",
   gambas: "gamba", perejil: "perejil", pimientos: "pimiento", manzanas: "manzana",
   peras: "pera", cerezas: "cereza", guisantes: "guisante", champinones: "champinon",
-  "bacalao fresco": "bacalao", "vino de jerez": "jerez seco", "azucar blanco": "azucar",
+  "vino de jerez": "jerez seco", "azucar blanco": "azucar",
   "ralladura de limon": "limon", "ralladura de naranja": "naranja",
 }));
 
@@ -85,15 +127,28 @@ export function shoppingKey(input) {
   return shoppingForms.has(name) ? name : ingredientKey(name);
 }
 
+const nearbyIngredients = new Map([
+  ["nata para montar", ["nata para cocinar", "nata liquida"]],
+  ["nata para cocinar", ["nata para montar", "nata liquida"]],
+  ["cebolla morada", ["cebolla"]], ["cebolla", ["cebolla morada"]],
+  ["tomate cherry", ["tomate"]], ["tomate", ["tomate cherry"]],
+  ["aceite de oliva", ["aceite"]], ["bacalao fresco", ["bacalao"]],
+]);
+
 export function pantryMatches(recipes, selected, basics, exact) {
-  const pantry = new Set(selected.map(ingredientKey));
+  const pantry = new Map(selected.map(name => [ingredientKey(name), name]));
   const assumed = basics ? new Set(["agua", "sal", "aceite de oliva"]) : new Set();
   return recipes.flatMap(recipe => {
     const required = new Map(recipe.ingredients.map(({ name }) => [ingredientKey(name), name]));
-    const hits = [...required.keys()].filter(key => pantry.has(key) || [...pantry].some(item =>
-      item.length >= 4 && (" " + key + " ").includes(" " + item + " "))).length;
-    const missing = [...required].filter(([key]) => !pantry.has(key) && !assumed.has(key)).map(([, name]) => name);
-    return hits && (!exact || !missing.length) ? [{ recipe, hits, missing }] : [];
+    const hits = [...required.keys()].filter(key => pantry.has(key)).length;
+    const pending = [...required].filter(([key]) => !pantry.has(key) && !assumed.has(key));
+    const missing = pending.map(([, name]) => name);
+    const related = pending.flatMap(([key, name]) => {
+      const option = (nearbyIngredients.get(key) || []).find(item => pantry.has(item))
+        || [...pantry.keys()].find(item => item.length >= 4 && (" " + key + " ").includes(" " + item + " "));
+      return option ? [{ needed: name, have: pantry.get(option) }] : [];
+    });
+    return (hits || related.length) && (!exact || !missing.length) ? [{ recipe, hits, missing, related }] : [];
   }).sort((a, b) => a.missing.length - b.missing.length || b.hits - a.hits || alphabetical(a.recipe, b.recipe));
 }
 
