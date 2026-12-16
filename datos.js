@@ -64,7 +64,8 @@ export function pantryMatches(recipes, selected, basics, exact) {
   const assumed = basics ? new Set(["agua", "sal", "aceite de oliva"]) : new Set();
   return recipes.flatMap(recipe => {
     const required = new Map(recipe.ingredients.map(({ name }) => [ingredientKey(name), name]));
-    const hits = [...required.keys()].filter(key => pantry.has(key)).length;
+    const hits = [...required.keys()].filter(key => pantry.has(key) || [...pantry].some(item =>
+      item.length >= 4 && (" " + key + " ").includes(" " + item + " "))).length;
     const missing = [...required].filter(([key]) => !pantry.has(key) && !assumed.has(key)).map(([, name]) => name);
     return hits && (!exact || !missing.length) ? [{ recipe, hits, missing }] : [];
   }).sort((a, b) => a.missing.length - b.missing.length || b.hits - a.hits || alphabetical(a.recipe, b.recipe));

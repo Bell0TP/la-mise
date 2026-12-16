@@ -36,7 +36,16 @@ function home() {
     <div class="featured">${featured.map(recipe => `<a href="${recipeLink(recipe.id)}">
       <img src="./assets/${recipe.image}.webp" width="490" height="740" alt="" loading="lazy">
       <p>${esc(recipe.category)} · ${recipe.minutes} min</p><h3>${esc(recipe.title)}</h3></a>`).join("")}</div>
-  </div></section>` : ""}`;
+  </div></section>` : ""}
+  <section class="wrap block" aria-labelledby="chefs">
+    <div class="section-title"><h2 id="chefs">Recetas de grandes chefs</h2><a href="https://guide.michelin.com/es/es/articulos/dining-in">Ver en la Guía Michelin ↗</a></div>
+    <ul class="result-list">
+      <li><a class="row" href="https://guide.michelin.com/es/es/articulo/dining-in/receta-de-martin-bersategui-merluza-con-kokotxas"><span><span class="row-title">Merluza con kokotxas</span><span class="subline">Martín Berasategui</span></span><span aria-hidden="true">↗</span></a></li>
+      <li><a class="row" href="https://guide.michelin.com/es/es/articulo/dining-in/recetas-estrellas-michelin-gastronomia-asturiana-casa-marcial"><span><span class="row-title">Dos recetas de Casa Marcial</span><span class="subline">Familia Manzano</span></span><span aria-hidden="true">↗</span></a></li>
+      <li><a class="row" href="https://guide.michelin.com/es/es/articulo/dining-in/receta-de-estrella-michelin-royal-de-gallo-del-penedes"><span><span class="row-title">Royal de gallo del Penedés</span><span class="subline">Andrés Torres · Casa Nova</span></span><span aria-hidden="true">↗</span></a></li>
+      <li><a class="row" href="https://guide.michelin.com/es/es/articulo/dining-in/receta-postre-estrella-michelin-con-aceite-miel"><span><span class="row-title">Postre de aceite y miel</span><span class="subline">Sara Ferreres · Taller Arzuaga</span></span><span aria-hidden="true">↗</span></a></li>
+    </ul>
+  </section>`;
 }
 
 function detail(recipe) {

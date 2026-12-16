@@ -65,7 +65,7 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; }
 .featured { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.7rem, 2vw, 1.6rem); }
 .featured a { display: block; text-decoration: none; }
 .featured a:hover h3 { text-decoration: underline; }
-.featured img { aspect-ratio: 1.31; object-fit: cover; margin-bottom: .95rem; }
+.featured img { height: auto; aspect-ratio: 1.31; object-fit: cover; margin-bottom: .95rem; }
 .featured p { font-size: .93rem; margin-bottom: .3rem; }
 footer { background: var(--wine-deep); color: var(--paper); padding-block: 1.3rem; }
 footer p, footer a:not(.wordmark) { font-size: .93rem; }
@@ -99,7 +99,7 @@ a.row:hover, a.row:focus-visible { color: var(--ink); background: var(--paper); 
 .recipe-top { display: grid; grid-template-columns: 1fr; gap: 1.6rem; margin-bottom: 2rem; }
 .recipe-top:has(img) { grid-template-columns: 1.3fr 1fr; align-items: center; }
 .recipe-top h1 { max-width: 17ch; font-size: clamp(3.1rem, 6.7vw, 5.6rem); }
-.recipe-top img { aspect-ratio: 1.48; object-fit: cover; }
+.recipe-top img { height: auto; aspect-ratio: 1.48; object-fit: cover; }
 .recipe-meta { color: var(--paper); margin-bottom: .8rem; }
 .recipe-body { display: grid; grid-template-columns: minmax(245px, .7fr) 1.5fr; align-items: start; gap: clamp(1.1rem, 4vw, 3.6rem); }
 .recipe-body h2 { font-size: clamp(2.2rem, 4.3vw, 3.6rem); margin-bottom: 1rem; }
@@ -120,15 +120,15 @@ a.row:hover, a.row:focus-visible { color: var(--ink); background: var(--paper); 
   .wordmark { font-size: 1.95rem; }
   nav { gap: .64rem; font-size: .88rem; }
   .admin-link { padding-left: .62rem; }
-  .hero { min-height: 550px; align-items: end; }
-  .hero-picture { object-position: 76% center; }
-  .hero-card { margin: 7.5rem auto 1.5rem; padding: 1.7rem 1rem 1.5rem; }
+  .hero { min-height: auto; }
+  .hero-picture { height: 355px; object-position: 76% center; }
+  .hero-card { margin: 14rem auto 1.5rem; padding: 1.7rem 1rem 1.5rem; }
   .hero-card h1 { font-size: clamp(3.7rem, 12vw, 5.2rem); }
   .chapter { padding: .65rem; }
   .chapter b { font-size: 1.45rem; }
   .chapters { grid-template-columns: repeat(2, 1fr); }
   .featured { grid-template-columns: 1fr; gap: 1.5rem; }
-  .featured img { aspect-ratio: 1.75; }
+  .featured img { height: auto; aspect-ratio: 1.75; }
   .recipe-top:has(img), .recipe-body { grid-template-columns: 1fr; }
   .section-title, .footer-inner { flex-wrap: wrap; }
 }

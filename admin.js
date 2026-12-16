@@ -93,7 +93,8 @@ get("conectar").onsubmit = async event => {
     if (account.login.toLowerCase() !== repo.split("/")[0].toLowerCase()) {
       throw new Error("Conecta con la cuenta propietaria de este recetario.");
     }
-    changes = JSON.parse(decode(file.content));
+    const content = file.content || (await github("/repos/" + repo + "/git/blobs/" + file.sha)).content;
+    changes = JSON.parse(decode(content));
     base = original;
     sha = file.sha;
     get("acceso").hidden = true;
