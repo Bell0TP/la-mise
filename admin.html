@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./estilo.css">
   <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js?v=diario"></script>
+  <script type="module" src="./admin.js?v=cocina"></script>
 </head>
 <body class="admin">
   <header class="top"><div class="wrap top-inner">
@@ -62,6 +62,7 @@
         <label>Categoría<select name="category" required></select></label>
         <label>Tiempo (min)<input type="number" name="minutes" min="1" max="10080" required></label>
         <label>Raciones<input type="number" name="servings" min="1" max="1000" required></label>
+        <label>Dificultad<select name="difficulty"><option value="">Estimada</option></select></label>
       </div>
       <label>Descripción<textarea name="description" rows="2" maxlength="800" required></textarea></label>
       <label>Ingredientes <small>Uno por línea, con el formato «Ingrediente | cantidad».</small>
@@ -73,6 +74,7 @@
         <label>Imagen de la colección<select name="image"><option value="">Sin imagen</option><option value="vieiras">Vieiras</option><option value="magret">Magret</option><option value="chocolate">Chocolate</option></select></label>
         <label class="check"><input type="checkbox" name="hidden"> Guardar oculta</label>
         <label class="check"><input type="checkbox" name="daily"> Receta de diario</label>
+        <label class="check"><input type="checkbox" name="tested"> Probada en cocina</label>
       </div>
       <p id="editor-aviso" role="status"></p>
       <div class="fields"><button type="submit" class="btn">Guardar en GitHub</button></div>

@@ -1,4 +1,4 @@
-import { repo, categories, esc, normalize, readJson, mergeRecipes } from "./datos.js";
+import { repo, categories, difficulties, esc, normalize, readJson, mergeRecipes } from "./datos.js?v=cocina";
 
 const get = id => document.getElementById(id);
 const editor = get("editor");
@@ -17,6 +17,7 @@ for (const name of categories) {
   get("categoria").add(new Option(name));
   fields.category.add(new Option(name));
 }
+for (const difficulty of difficulties) fields.difficulty.add(new Option(difficulty));
 
 function message(text, inEditor = false) {
   get(inEditor ? "editor-aviso" : "aviso").textContent = text;
@@ -70,7 +71,7 @@ function showRows() {
   get("filas").innerHTML = list.slice((page - 1) * perPage, page * perPage).map(recipe => {
     const button = (action, label) => `<button type="button" class="btn btn-line" data-action="${action}" data-id="${esc(recipe.id)}">${label}</button>`;
     return `<li class="admin-row">
-      <div><p>${esc(recipe.title)}</p><span class="subline">${esc(recipe.category)} · ${isTrash ? "En papelera" : recipe.hidden ? "Oculta" : "Visible"}</span></div>
+      <div><p>${esc(recipe.title)}</p><span class="subline">${esc(recipe.category)} · ${isTrash ? "En papelera" : recipe.hidden ? "Oculta" : "Visible"}${recipe.tested ? " · Probada en cocina" : ""}</span></div>
       <div class="row-actions">${isTrash ? button("restore", "Restaurar") : button("edit", "Editar") +
         button("visibility", recipe.hidden ? "Mostrar" : "Ocultar") + button("delete", "Eliminar")}</div>
     </li>`;
@@ -147,6 +148,8 @@ function openEditor(recipe = null) {
   fields.image.value = recipe?.image || "";
   fields.hidden.checked = recipe?.hidden || false;
   fields.daily.checked = recipe?.daily || false;
+  fields.tested.checked = recipe?.tested || false;
+  fields.difficulty.value = recipe?.difficulty || "";
   message("", true);
   editor.showModal();
 }
@@ -214,6 +217,7 @@ form.onsubmit = event => {
     id, title: value("title"), category: value("category"), minutes: Number(value("minutes")),
     servings: Number(value("servings")), description: value("description"), ingredients,
     steps, plating: value("plating"), image: value("image"), daily: fields.daily.checked,
+    difficulty: value("difficulty"), tested: fields.tested.checked,
   };
   save(id, { recipe, hidden: fields.hidden.checked }, editing ? "Editar receta" : "Añadir receta");
 };

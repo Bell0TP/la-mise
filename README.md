@@ -11,6 +11,8 @@ Recetario en español publicado en [GitHub Pages](https://bell0tp.github.io/la-m
 
 El panel envía el token por HTTPS a la API de GitHub y lo conserva en memoria durante la sesión. El repositorio es público. Ocultar o eliminar una ficha del catálogo no borra el contenido del repositorio ni del historial.
 
+El panel permite corregir la dificultad estimada y marcar las fichas que se hayan probado en cocina. Las favoritas, las recetas cocinadas por cada visitante y la lista de la compra se guardan en su navegador. Cambiar las raciones ajusta la lista de ingredientes y la versión impresa de cada ficha.
+
 ## Catálogo
 
 El catálogo contiene 2.130 fichas, incluidas 1.032 de cocina diaria. La colección de diario incorpora 24 clásicos con elaboración propia y 1.008 variaciones de platos sencillos con distintas bases y acompañamientos. El panel permite activar o quitar la etiqueta de diario en cada ficha. Las recetas están pendientes de pruebas en cocina.

@@ -2,6 +2,7 @@ export const repo = "Bell0TP/la-mise";
 export const categories = ["Entrantes", "Sopas y cremas", "Verduras", "Arroces y pasta", "Pescados", "Mariscos", "Carnes", "Aves", "Salsas", "Postres"];
 export const images = ["vieiras", "magret", "chocolate"];
 export const alphabet = Array.from("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ");
+export const difficulties = ["Fácil", "Intermedia", "Avanzada"];
 const collator = new Intl.Collator("es", { sensitivity: "base" });
 
 export function normalize(text) {
@@ -18,6 +19,15 @@ export function recipeLink(id) {
 
 export const alphabetical = (a, b) => collator.compare(a.title, b.title);
 export const byName = (a, b) => collator.compare(a, b);
+
+export function difficultyFor(recipe) {
+  if (difficulties.includes(recipe.difficulty)) return recipe.difficulty;
+  const title = normalize(recipe.title);
+  if (/croquetas|cremeux/.test(title)) return "Avanzada";
+  if (/carbonara|magret|risotto|financier|brasead|panna cotta/.test(title)) return "Intermedia";
+  if (recipe.daily || (recipe.minutes <= 35 && recipe.ingredients.length <= 9)) return "Fácil";
+  return "Intermedia";
+}
 
 export async function readJson(path) {
   const response = await fetch(path, { cache: "no-cache" });
