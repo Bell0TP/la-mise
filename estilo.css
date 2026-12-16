@@ -73,10 +73,19 @@ footer { background: var(--wine-deep); color: var(--paper); padding-block: 1.3re
 footer p, footer a:not(.wordmark) { font-size: 1rem; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-card { animation: slide-menu .65s ease-out both; }
+  .hero-card h1, .hero-actions { animation: slide-menu .55s .12s ease-out both; }
+  .hero-actions { animation-delay: .2s; }
   .btn, .chapter, .row { transition: background-color .18s ease, color .18s ease; }
   @keyframes slide-menu {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @supports (animation-timeline: view()) {
+    .block .section-title {
+      animation: slide-menu linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
   }
 }
 .status { padding-block: 4rem; }
