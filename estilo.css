@@ -4,7 +4,7 @@
   --wine-deep: #260a12;
   --surface: #461827;
   --paper: #f3cbce;
-  --cream: #fff1e9;
+  --cream: #fcf0f3;
   --muted: #e0b2b8;
   --rule: #a5747d;
   --ink: #35101c;
@@ -26,6 +26,7 @@ h2 { font: 400 clamp(2.4rem, 5vw, 4.7rem)/.94 var(--serif); letter-spacing: -.01
 h3 { font: 400 2rem/1 var(--serif); }
 .wrap { width: min(91%, 1296px); margin-inline: auto; }
 .skip { position: absolute; z-index: 3; left: 1rem; top: -5rem; background: var(--cream); color: var(--ink); padding: .6rem 1rem; }
+.skip:not(:focus) { clip-path: inset(50%); }
 .skip:focus { top: .7rem; }
 .top { color: var(--paper); background: var(--wine-deep); }
 .top-inner, .footer-inner { min-height: 73px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
@@ -66,9 +67,18 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; }
 .featured a { display: block; text-decoration: none; }
 .featured a:hover h3 { text-decoration: underline; }
 .featured img { height: auto; aspect-ratio: 1.31; object-fit: cover; margin-bottom: .95rem; }
-.featured p { font-size: .93rem; margin-bottom: .3rem; }
+.featured h3 { font-size: clamp(1.4rem, 2.5vw, 2rem); }
+.featured p { font-size: 1rem; margin-top: .4rem; }
 footer { background: var(--wine-deep); color: var(--paper); padding-block: 1.3rem; }
-footer p, footer a:not(.wordmark) { font-size: .93rem; }
+footer p, footer a:not(.wordmark) { font-size: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-card { animation: slide-menu .65s ease-out both; }
+  .btn, .chapter, .row { transition: background-color .18s ease, color .18s ease; }
+  @keyframes slide-menu {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
 .status { padding-block: 4rem; }
 .page { min-height: 72vh; padding: clamp(2rem, 5vw, 4.8rem) 0; }
 .page h1 { margin-bottom: .9rem; }
@@ -115,7 +125,7 @@ a.row:hover, a.row:focus-visible { color: var(--ink); background: var(--paper); 
 .note { margin-top: .85rem; color: var(--muted); font-size: .94rem; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) {
-  .wrap { width: 92%; }
+  .wrap { width: calc(100% - 34px); }
   .top-inner { min-height: 65px; gap: .65rem; }
   .wordmark { font-size: 1.95rem; }
   nav { gap: .64rem; font-size: .88rem; }

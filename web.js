@@ -35,7 +35,7 @@ function home() {
     <div class="section-title"><h2 id="seleccion">Selección de la casa</h2></div>
     <div class="featured">${featured.map(recipe => `<a href="${recipeLink(recipe.id)}">
       <img src="./assets/${recipe.image}.webp" width="490" height="740" alt="" loading="lazy">
-      <p>${esc(recipe.category)} · ${recipe.minutes} min</p><h3>${esc(recipe.title)}</h3></a>`).join("")}</div>
+      <h3>${esc(recipe.title)}</h3><p>${esc(recipe.category)} · ${recipe.minutes} min</p></a>`).join("")}</div>
   </div></section>` : ""}
   <section class="wrap block" aria-labelledby="chefs">
     <div class="section-title"><h2 id="chefs">Recetas de grandes chefs</h2><a href="https://guide.michelin.com/es/es/articulos/dining-in">Ver en la Guía Michelin ↗</a></div>
