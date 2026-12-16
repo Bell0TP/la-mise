@@ -1,5 +1,5 @@
 import { categories, esc, mergeRecipes } from "./datos.js?v=10";
-import { detail, recipePhoto } from "./ficha.js";
+import { detail, recipePhoto } from "./ficha.js?v=11";
 
 const origin = "https://bell0tp.github.io/la-mise/";
 export const publicRecipePath = id => "./recetas/" + encodeURIComponent(id) + "/";
@@ -50,7 +50,7 @@ export function renderPublicRecipe(template, recipe) {
   ].filter(Boolean).join("\n");
   return pageShell(template, {
     title: recipe.title, description: recipe.description, canonical, base: "../../", og,
-    script: '<script type="module" src="./ficha-publica.js?v=10"></script>',
+    script: '<script type="module" src="./ficha-publica.js?v=11"></script>',
     content: detail(recipe, "#indice", undefined, true) +
       '<script id="receta-inicial" type="application/json">' + jsonScript(recipe) + "</script>",
   });

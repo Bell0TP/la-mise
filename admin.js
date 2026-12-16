@@ -1,5 +1,5 @@
 import { repo, categories, difficulties, esc, recipeSearch, photoUrl, mergeRecipes } from "./datos.js?v=10";
-import { publicRecipes, recipeFile, renderDirectory, renderPublicRecipe, sitemapXml } from "./publicar-recetas.js";
+import { publicRecipes, recipeFile, renderDirectory, renderPublicRecipe, sitemapXml } from "./publicar-recetas.js?v=11";
 
 const get = id => document.getElementById(id);
 const editor = get("editor");

@@ -2,9 +2,9 @@ import { alphabet, categories, difficulties, difficultyFor, images, esc, recipeL
 import { classicIds, classicInfo } from "./clasicos.js";
 import { renderWeek } from "./semana.js?v=10";
 import { bindTimerBanner, renderCooking, servingsFrom } from "./modo-cocina.js?v=10";
-import { bindDetail, detail, recipePhoto } from "./ficha.js";
+import { bindDetail, detail, recipePhoto } from "./ficha.js?v=11";
 import { notebook, refreshNotebook, updateNotebook, reportStatus, backupText, readBackup, restoreBackup } from "./cocina-local.js";
-import { publicRecipePath } from "./publicar-recetas.js";
+import { publicRecipePath } from "./publicar-recetas.js?v=11";
 
 const main = document.querySelector("main");
 const index = { query: "", category: "", daily: false, maxTime: 0, difficulty: "", tested: false, letter: "", page: 1 };

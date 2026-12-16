@@ -1,5 +1,5 @@
 import { difficultyFor, esc, images, photoUrl } from "./datos.js?v=10";
-import { scaleAmount, scaleStep } from "./raciones.js?v=10";
+import { measureForShopping, scaleAmount, scaleStep } from "./raciones.js?v=10";
 import { classicInfo } from "./clasicos.js";
 import { mealPlanLink } from "./semana.js?v=10";
 import { cookingLink } from "./modo-cocina.js?v=10";
@@ -48,7 +48,7 @@ export function detail(recipe, previousSection = "#indice", stored = { favorites
           <button type="button" id="mas-raciones" class="btn btn-line" aria-label="Añadir una ración">+</button>
         </div>
         <p id="raciones-impresas">${recipe.servings} ${recipe.servings === 1 ? "ración" : "raciones"}</p>
-        <p id="ajuste-nota" class="adjustment-note" hidden>Cantidades ajustadas. Usa los tiempos de la receta como orientación y ajusta la sal al gusto. Puedes batir un huevo para medir solo una parte.</p>
+        <p id="ajuste-nota" class="adjustment-note" hidden></p>
         <ul>${recipe.ingredients.map(({name, amount}) =>
         `<li><label><input type="checkbox"><span><strong data-amount>${esc(amount)}</strong> · ${esc(name)}</span></label></li>`).join("")}</ul>
       </section>
@@ -62,6 +62,13 @@ export function detail(recipe, previousSection = "#indice", stored = { favorites
       <p class="note"><a href="./temperaturas.html">Tabla de temperaturas de cocción</a></p></section>
     </div>
   </article>`;
+}
+
+function needsPartOfAnEgg({ name, amount }, baseline, servings) {
+  if (!/^huevos?\b/i.test(name) || /\b(?:cocidos?|duros?|fritos?|escalfados?)\b/i.test(name)) return false;
+  const measure = measureForShopping(amount, baseline, servings);
+  return ["ud.", "unidad"].includes(measure.singular) &&
+    (!Number.isInteger(measure.min) || !Number.isInteger(measure.max));
 }
 
 export function bindDetail(recipe, initialServings = recipe.servings, sharePath = "") {
@@ -86,6 +93,14 @@ export function bindDetail(recipe, initialServings = recipe.servings, sharePath 
     if (plating) plating.textContent = scaleStep(recipe.plating, recipe.servings, value);
     printed.textContent = value + (value === 1 ? " ración" : " raciones");
     adjustment.hidden = value === recipe.servings;
+    if (!adjustment.hidden) {
+      const advice = ["Cantidades ajustadas. Usa los tiempos de la receta como orientación."];
+      if (recipe.ingredients.some(({ name }) => /^(?:flor de )?sal\b/i.test(name))) advice.push("Ajusta la sal al gusto.");
+      if (recipe.ingredients.some(ingredient => needsPartOfAnEgg(ingredient, recipe.servings, value))) {
+        advice.push("Bate un huevo para poder medir la fracción indicada.");
+      }
+      adjustment.textContent = advice.join(" ");
+    }
     document.querySelector("#modo-cocina").href = cookingLink(recipe, value);
     planLink.href = mealPlanLink(recipe, value, planLink.dataset.week);
   }
