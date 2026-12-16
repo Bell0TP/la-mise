@@ -32,4 +32,5 @@ fruta|frutos rojos y naranja|10|Frutos rojos=130 g;Naranja=1 ud.;Azúcar=8 g|Dej
 avena|avena tostada con miel|9|Avena en copos=30 g;Miel=10 g;Aceite de oliva=5 ml|Tuesta la avena en sartén con aceite. Añade la miel, mezcla 1 minuto y deja enfriar extendida sobre un plato.|Rompe en migas y añade justo al servir.
 yogur-dulce|yogur de vainilla y naranja|5|Yogur natural=100 g;Vainilla=¼ vaina;Naranja=1 ud.;Miel=8 g|Bate el yogur con las semillas de vainilla, la miel y un poco de ralladura de naranja.|Sirve una cucharada fría con cada ración.
 mermelada|mermelada rápida de fresa|14|Fresas=140 g;Azúcar=18 g;Limón=1 ud.|Corta las fresas y cuécelas con azúcar y unas gotas de limón hasta que estén blandas y el jugo espese ligeramente.|Deja enfriar unos minutos antes de repartirla.
+coco|coco tostado y ralladura de lima|6|Coco rallado=24 g;Lima=1 ud.|Tuesta el coco en una sartén seca a fuego medio, removiendo hasta que esté dorado. Retira del fuego y añade ralladura fina de lima.|Espolvorea al servir para conservar el aroma y el crujiente.
 

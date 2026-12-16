@@ -60,13 +60,30 @@ daily_finishes = {
     key: (name, int(minutes), ingredients(raw), step, plating)
     for key, name, minutes, raw, step, plating in records("acabados-diarios.txt")
 }
+alternatives = {
+    "champi": (r"champiñones|portobello|shiitake", ("feta", "pan", "mojo")),
+    "pimiento": (r"pimiento", ("cebolla", "limon", "aceitunas")),
+    "ensalada": (r"tomate", ("pepino", "feta", "pan")),
+    "manzana-dulce": (r"manzana", ("coco", "yogur-dulce")),
+    "platano": (r"plátano", ("coco", "yogur-dulce")),
+    "mermelada": (r"fresa", ("coco", "yogur-dulce")),
+}
+
+def daily_finish_choices(main, options):
+    used = set(options)
+    for key in options:
+        pattern, backups = alternatives.get(key, ("^$", ()))
+        if re.search(pattern, main, re.IGNORECASE):
+            key = next(choice for choice in backups if choice not in used)
+            used.add(key)
+        yield daily_finishes[key]
+
 for category, pattern, minutes, variants, default_amount, raw, first, second, finish_keys in records("diario.txt"):
     for variant in variants.split(";"):
         main, _, quantity = variant.partition("@")
         base = pattern.format(main if pattern.startswith("{}") else main.lower())
         amounts = [{"name": main, "amount": quantity or default_amount}, *ingredients(raw)]
-        for key in finish_keys.split(","):
-            finish, extra_minutes, extra, method, plating = daily_finishes[key]
+        for finish, extra_minutes, extra, method, plating in daily_finish_choices(main, finish_keys.split(",")):
             connector = " y " if " con " in base else " con "
             recipes.append(recipe(base + connector + finish, category, max(int(minutes) + 4, extra_minutes + 8),
                                   f"{base}. Prepara {finish} mientras se cocina el plato principal.",
